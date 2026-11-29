@@ -1164,6 +1164,13 @@ function saveTournamentMatchPayout(ri,mi,side,input){
 }
 function setTournamentWinner(ri,mi,name){
   const match=tourneyState.rounds[ri]?.[mi];if(!match)return;
+  if(match.a&&match.b&&match.b!=='BYE'){
+    const payoutA=String(match.payouts?.a??'').trim(),payoutB=String(match.payouts?.b??'').trim();
+    if(payoutA===''||payoutB===''||![payoutA,payoutB].every(v=>Number.isFinite(Number(v))&&Number(v)>=0)){
+      $('queueImportStatus').textContent='Save BOTH players’ payouts for this game before advancing anyone.';
+      return;
+    }
+  }
   match.winner=name;
   tourneyState.results=tourneyState.results.filter(r=>!(r.round===ri+1&&r.match===mi+1));
   tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
