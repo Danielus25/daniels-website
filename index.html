@@ -932,7 +932,25 @@ function buildTournamentFirstRound(){
   for(let i=0;i<slots.length;i+=2)round.push({a:slots[i],b:slots[i+1],winner:''});
   return round;
 }
+function syncTournamentBracketSize(resetProgress=false){
+  const expected=Math.max(1,Math.floor((Number(tourneyState.limit)||8)/2));
+  const first=tourneyState.rounds?.[0];
+  if(!Array.isArray(first)||first.length!==expected){
+    tourneyState.rounds=[buildTournamentFirstRound()];
+    tourneyState.results=[];
+    tourneyState.activeMatch=null;
+    return true;
+  }
+  if(resetProgress){
+    tourneyState.rounds=[buildTournamentFirstRound()];
+    tourneyState.results=[];
+    tourneyState.activeMatch=null;
+    return true;
+  }
+  return false;
+}
 function renderTourney(){
+  syncTournamentBracketSize(false);
   $('tourneyName').value=tourneyState.name||'';
   $('tourneyLimit').value=String(tourneyState.limit);
   $('entriesPerPerson').value=String(tourneyState.entriesPerPerson||1)+' '+((tourneyState.entriesPerPerson||1)===1?'Entry':'Entries');
@@ -1111,6 +1129,7 @@ $('tourneyLimit').onchange=()=>{
   if(![4,8,12,16,32].includes(limit)){renderTourney();return;}
   if(tourneyState.players.length>limit){alert('The current player list is larger than that bracket size.');renderTourney();return;}
   tourneyState.limit=limit;
+  syncTournamentBracketSize(true);
   saveTourneyState();
   renderTourney();
 };
