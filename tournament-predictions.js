@@ -83,6 +83,35 @@
   }
   window.setPredictionSettings = setPredictionSettings;
 
+  function escapeCurrentMatch(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+  function renderDanielCurrentMatch() {
+    const panel = document.getElementById('currentMatchPanel');
+    const heading = document.getElementById('currentMatchHeading');
+    const details = document.getElementById('currentMatchDetails');
+    if (!panel || !heading || !details) return;
+    const active = tourneyState.activeMatch;
+    const match = active ? tourneyState.rounds?.[Number(active.round)]?.[Number(active.match)] : null;
+    if (!match || match.winner) { panel.hidden = true; return; }
+    const a = tournamentSlotPlayer(match.a), b = tournamentSlotPlayer(match.b);
+    const payouts = match.payouts || {};
+    const buyA = tournamentPlayerBuyIn(a), buyB = tournamentPlayerBuyIn(b);
+    const payA = payouts.a === undefined ? null : Number(payouts.a);
+    const payB = payouts.b === undefined ? null : Number(payouts.b);
+    const xA = payA !== null && buyA > 0 ? (payA / buyA).toFixed(2) + 'x' : '—';
+    const xB = payB !== null && buyB > 0 ? (payB / buyB).toFixed(2) + 'x' : '—';
+    const round = Number(active.round);
+    heading.textContent = '▶ NOW PLAYING · ROUND ' + (round + 1) + ' · MATCH ' + (Number(active.match) + 1);
+    details.innerHTML =
+      '<strong>' + escapeCurrentMatch(displayName(match.a)) + '</strong> vs <strong>' + escapeCurrentMatch(displayName(match.b)) + '</strong><br>' +
+      'Buy-ins: $' + buyA.toFixed(2) + ' vs $' + buyB.toFixed(2) + ' · Payouts: ' +
+      (payA === null ? '—' : '$' + payA.toFixed(2)) + ' vs ' + (payB === null ? '—' : '$' + payB.toFixed(2)) +
+      '<br><strong style="color:#ffbf83">X: ' + xA + ' vs ' + xB + '</strong>';
+    panel.hidden = false;
+  }
+  window.renderDanielCurrentMatch = renderDanielCurrentMatch;
+
   function displayName(slot) {
     if (!slot) return 'TBD';
     return typeof tournamentSlotDisplay === 'function' ? tournamentSlotDisplay(slot) : String(slot);
@@ -354,6 +383,7 @@
   if (typeof window.setTournamentWinner === 'function') {
     const originalWinner = window.setTournamentWinner;
     window.setTournamentWinner = function (...args) {
+      tourneyState.activeMatch = null;
       const result = originalWinner.apply(this, args);
       setPredictionSettings({ locked: true });
       queuePredictionBracketSync();
@@ -362,6 +392,7 @@
   }
 
   loadPredictions();
+  renderDanielCurrentMatch();
   const poll = window.setInterval(() => {
     if (document.visibilityState === 'visible') loadPredictions();
   }, 12000);
