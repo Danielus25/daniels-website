@@ -1094,6 +1094,33 @@ function renderTourney(){
                   const playerIndex=Number(String(name).match(/^Player (\\d+)$/)[1])-1;
                   tourneyState.players[playerIndex]={name:tournamentPlayerLabel(current),game:tournamentPlayerGame(current),buyIn:value,payout:0};
                 }else current.buyIn=value;
+                const activeMatch=tourneyState.rounds[ri]?.[mi];
+                const payoutA=String(activeMatch?.payouts?.a??'').trim(),payoutB=String(activeMatch?.payouts?.b??'').trim();
+                if(activeMatch&&payoutA!==''&&payoutB!==''&&Number.isFinite(Number(payoutA))&&Number.isFinite(Number(payoutB))){
+                  const playerA=tournamentSlotPlayer(activeMatch.a),playerB=tournamentSlotPlayer(activeMatch.b);
+                  const buyA=tournamentPlayerBuyIn(playerA),buyB=tournamentPlayerBuyIn(playerB);
+                  if(buyA>0&&buyB>0){
+                    const xA=Number(payoutA)/buyA,xB=Number(payoutB)/buyB;
+                    if(Math.abs(xA-xB)>0.0000001){
+                      setTournamentWinner(ri,mi,xA>xB?activeMatch.a:activeMatch.b);
+                      $('queueImportStatus').textContent='Buy-in updated. Highest X ('+Math.max(xA,xB).toFixed(2)+'x) now advances automatically.';
+                      return;
+                    }
+                    activeMatch.winner='';
+                    tourneyState.activeMatch=null;
+                    tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
+                    tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
+                    saveTourneyState();renderTourney();
+                    $('queueImportStatus').textContent='The updated buy-ins make this match a tie at '+xA.toFixed(2)+'x. Choose who advances.';
+                    return;
+                  }
+                  if(activeMatch.winner){
+                    activeMatch.winner='';
+                    tourneyState.activeMatch=null;
+                    tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
+                    tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
+                  }
+                }
                 saveTourneyState();renderTourney();
                 $('queueImportStatus').textContent='Buy-in saved for @'+tournamentPlayerLabel(current)+'.';
               };
