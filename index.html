@@ -262,7 +262,7 @@ body:has(#randomizer.active){
 </head>
 <body>
 <header>
-  <div class="top"><a class="brand" href="#" data-home>🔥 <span>DANIELUS25</span></a><button class="kick" id="kickSignInButton" type="button" aria-label="Sign in with Kick">SIGN IN WITH KICK</button></div>
+  <div class="top"><a class="brand" href="#" data-home>🔥 <span>DANIELUS25</span></a><button class="kick" id="kickSignInButton" type="button" aria-label="Sign in with Kick" onclick="if(this.textContent.trim().startsWith('SIGN IN')) window.location.assign('https://kwvbfbyysrjttyfvzluh.supabase.co/functions/v1/kick-auth/login')">SIGN IN WITH KICK</button></div>
   <nav class="tabs" role="tablist" aria-label="Website sections">
     <button type="button" class="tab" role="tab" aria-selected="true" data-tab="home" onclick="showPage('home')">HOME</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="promo" onclick="showPage('promo')">PROMO</button>
