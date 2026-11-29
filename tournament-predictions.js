@@ -2,6 +2,7 @@
   const API = 'https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/tournament-predictions';
   let settings = { enabled: true, locked: false };
   let sharedBracket = null;
+  let sharedBracketUpdatedAt = '';
   let draft = null;
   let viewer = null;
   let leaderboard = [];
@@ -49,6 +50,7 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not sync the tournament bracket.');
       sharedBracket = bracket;
+      sharedBracketUpdatedAt = result.updated_at || new Date().toISOString();
       lastSyncFingerprint = fingerprint;
       return true;
     } catch (error) {
@@ -244,6 +246,7 @@
       tourneyState.guessesOn = settings.enabled;
       tourneyState.guessesLocked = settings.locked;
       sharedBracket = data.bracket || null;
+      sharedBracketUpdatedAt = data.updated_at || '';
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
       try { cachedUser = JSON.parse(localStorage.getItem('danielus25_kick_user') || 'null'); } catch {}
@@ -260,9 +263,12 @@
       }
 
       const hasRemoteBracket = Array.isArray(sharedBracket?.rounds) && sharedBracket.rounds.length > 0;
-      const hasLocalBracket = Array.isArray(tourneyState.rounds) && tourneyState.rounds.length > 0;
-      if (hasRemoteBracket && (!window.kickDashboardAuthorized || !hasLocalBracket)) {
-        tourneyState = { ...tourneyState, ...sharedBracket, guessesOn: settings.enabled };
+      const hasLocalBracket = Array.isArray(tourneyState.players) && tourneyState.players.length > 0;
+      const localUpdatedAt = Date.parse(tourneyState.updatedAt || '') || 0;
+      const remoteUpdatedAt = Date.parse(sharedBracketUpdatedAt || '') || 0;
+      const remoteIsNewer = hasRemoteBracket && (!hasLocalBracket || remoteUpdatedAt > localUpdatedAt);
+      if (hasRemoteBracket && (!window.kickDashboardAuthorized || remoteIsNewer)) {
+        tourneyState = { ...tourneyState, ...sharedBracket, guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt };
         try { localStorage.setItem('danielus25_tournament_preview_v2', JSON.stringify(tourneyState)); } catch {}
         if (typeof renderTourney === 'function') renderTourney();
       } else if (window.kickDashboardAuthorized && hasLocalBracket) {
