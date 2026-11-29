@@ -972,15 +972,40 @@ function renderTourney(){
   tourneyState.players.forEach((p,index)=>{
     const row=document.createElement('div');row.className='tournament-player-slot';
     const title=document.createElement('strong');title.className='slot-title';title.textContent='Player '+(index+1)+' — @'+tournamentPlayerLabel(p);row.append(title);
+    const nameLabel=makeLabel('Kick username');
+    const nameInput=document.createElement('input');nameInput.value=tournamentPlayerLabel(p);nameInput.placeholder='Kick username';nameInput.maxLength=30;nameInput.disabled=true;
+    nameLabel.append(nameInput);row.append(nameLabel);
     const gameLabel=makeLabel('Game');
-    const gameInput=document.createElement('input');gameInput.value=tournamentPlayerGame(p);gameInput.placeholder='Game name';gameInput.maxLength=60;
-    gameInput.onchange=()=>{if(typeof p==='string')tourneyState.players[index]={name:p,game:gameInput.value,buyIn:Number(tourneyState.slotBuyIns?.[index]||0)};else p.game=gameInput.value;saveTourneyState();renderTourney();};
+    const gameInput=document.createElement('input');gameInput.value=tournamentPlayerGame(p);gameInput.placeholder='Game name';gameInput.maxLength=60;gameInput.disabled=true;
     gameLabel.append(gameInput);row.append(gameLabel);
     const type=document.createElement('p');type.className='muted';type.textContent='Type: '+String((p&&p.slotType)||'MANUAL').toUpperCase();row.append(type);
     const buyLabel=makeLabel('Buy-in ($)');
     const buyInput=document.createElement('input');buyInput.type='number';buyInput.min='0';buyInput.step='0.01';buyInput.placeholder='Enter amount';buyInput.value=tournamentPlayerBuyIn(p)>0?tournamentPlayerBuyIn(p):'';
-    buyInput.onchange=()=>{if(typeof p==='string')tourneyState.players[index]={name:p,game:gameInput.value,buyIn:Number(buyInput.value||0)};else p.buyIn=Math.max(0,Number(buyInput.value||0));saveTourneyState();renderTourney();};
     buyLabel.append(buyInput);row.append(buyLabel);
+    const payoutLabel=makeLabel('Game payout ($)');
+    const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';payoutInput.value=tournamentPlayerPayout(p)>0?tournamentPlayerPayout(p).toFixed(2):'';
+    payoutLabel.append(payoutInput);row.append(payoutLabel);
+    const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT';
+    edit.onclick=()=>{
+      if(nameInput.disabled){nameInput.disabled=false;gameInput.disabled=false;nameInput.focus();edit.textContent='SAVE EDIT';return;}
+      const newName=nameInput.value.trim().replace(/^@/,'');
+      const newGame=gameInput.value.trim();
+      if(!newName||!newGame){alert('Enter both a Kick username and game.');return;}
+      if(typeof p==='string')tourneyState.players[index]={name:newName,game:newGame,buyIn:Number(buyInput.value||0),payout:Number(payoutInput.value||0)};
+      else{p.name=newName;p.game=newGame;p.buyIn=Math.max(0,Number(buyInput.value||0));}
+      nameInput.disabled=true;gameInput.disabled=true;edit.textContent='EDIT';
+      saveTourneyState();renderTourney();
+    };
+    row.append(edit);
+    const savePayout=document.createElement('button');savePayout.type='button';savePayout.className='tool-btn primary';savePayout.textContent='SAVE PAYOUT';
+    savePayout.onclick=()=>{
+      const value=Math.max(0,Number(payoutInput.value||0));
+      if(typeof p==='string')tourneyState.players[index]={name:p,game:gameInput.value,buyIn:Number(buyInput.value||0),payout:value};
+      else p.payout=value;
+      saveTourneyState();renderTourney();
+    };
+    row.append(savePayout);
+    buyInput.onchange=()=>{if(typeof p==='string')tourneyState.players[index]={name:p,game:gameInput.value,buyIn:Math.max(0,Number(buyInput.value||0)),payout:Number(payoutInput.value||0)};else p.buyIn=Math.max(0,Number(buyInput.value||0));saveTourneyState();};
     const add=document.createElement('button');add.type='button';add.className='tool-btn primary';add.textContent='ADD';
     add.title='Add the current player list to the tournament bracket';
     add.onclick=()=>{
