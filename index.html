@@ -1952,5 +1952,47 @@ window.addEventListener('hashchange',()=>{
   window.setInterval(heartbeat,30000);
 })();
 </script>
+<script>
+/* Independent Tournament remove-button handler. Kept in its own script so a
+   runtime problem in the main page initializer cannot leave these buttons dead. */
+(function(){
+  document.addEventListener('click',function(event){
+    const button=event.target&&event.target.closest
+      ?event.target.closest('#removeSavedPlayers,#removeBracketPlayers,#removeBracketPlayersSecondary')
+      :null;
+    if(!button)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const status=document.getElementById('queueImportStatus');
+    try{
+      const key='danielus25_tournament_preview_v2';
+      let state=JSON.parse(localStorage.getItem(key)||'{}');
+      if(!state||typeof state!=='object')state={};
+      if(button.id==='removeSavedPlayers'){
+        state.savedPlayers=[];
+        localStorage.setItem(key,JSON.stringify(state));
+        if(typeof tourneyState!=='undefined')tourneyState.savedPlayers=[];
+        if(status)status.textContent='Saved player list removed. Current bracket players were not changed.';
+      }else{
+        state.players=[];
+        state.rounds=[];
+        state.results=[];
+        state.activeMatch=null;
+        localStorage.setItem(key,JSON.stringify(state));
+        if(typeof tourneyState!=='undefined'){
+          tourneyState.players=[];
+          tourneyState.rounds=[];
+          tourneyState.results=[];
+          tourneyState.activeMatch=null;
+          if(typeof renderTourney==='function')renderTourney();
+        }
+        if(status)status.textContent='All Tournament players have been removed and the bracket is cleared.';
+      }
+    }catch(error){
+      if(status)status.textContent='Could not remove Tournament players: '+(error&&error.message?error.message:'please refresh and try again.');
+    }
+  },true);
+})();
+</script>
 </body>
 </html>
