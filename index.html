@@ -676,7 +676,7 @@ function showPage(name){
   tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.tab===name)));
   const active=tabs.find(t=>t.dataset.tab===name); if(active) active.scrollIntoView({block:'nearest',inline:'nearest'});
   try{localStorage.setItem('danielus25_active_tab',name);}catch(e){}
-  if(location.hash!=='#'+name) history.replaceState(null,'',location.pathname+location.search+'#'+name);
+  if(location.hash!=='#'+name && !location.hash.includes('kick_session=')) history.replaceState(null,'',location.pathname+location.search+'#'+name);
   if(name==='predictions') renderPredictions();
   if(name==='dashboard') loadDashboardPresence();
   window.scrollTo({top:0,behavior:'smooth'});
