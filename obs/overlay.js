@@ -27,6 +27,19 @@ function renderCozies(d){
  out+=tiles((d.queue||[]).map((x,i)=>tile('QUEUE #'+(i+1)+' · @'+x.viewer,x.game)),'Cozies queue is empty.');
  root.innerHTML=out;
 }
+function renderWheel(d){
+ const names=d.names||[],games=d.games||[],last=d.lastSpin||null;
+ const wheel=(items,label)=>'<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel" style="background:'+wheelGradient(items)+'"><span>'+esc(items.length+' ENTRIES')+'</span></div><div class="obs-wheel-list">'+(items.length?items.map((x,i)=>'<span>'+esc((i+1)+'. '+x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
+ const winner=last?'<div class="obs-wheel-winner"><small>LAST SPIN · '+esc(last.kind||'RESULT')+'</small><strong>'+(last.name?'👑 '+esc(last.name):'')+(last.name&&last.game?' <span>+</span> ':'')+(last.game?'🎰 '+esc(last.game):'')+'</strong><small>'+esc(last.at?new Date(last.at).toLocaleString():'')+'</small></div>':'<div class="obs-wheel-winner"><small>LAST SPIN</small><strong>READY TO SPIN</strong></div>';
+ root.innerHTML=winner+'<div class="obs-wheel-pair">'+wheel(names,'🎡 NAMES WHEEL')+wheel(games,'🎰 GAMES WHEEL')+'</div>';
+}
+function wheelGradient(items){
+ if(!items.length)return 'conic-gradient(#182b3f,#243e56,#182b3f)';
+ const colors=['#1686c4','#29baff','#477e9d','#ff7628','#d96832','#f7a15d','#237cae','#e58a4b'];
+ const step=360/items.length,stops=[];
+ items.forEach((_,i)=>{stops.push(colors[i%colors.length]+' '+(i*step)+'deg',colors[i%colors.length]+' '+((i+1)*step)+'deg');});
+ return 'conic-gradient('+stops.join(',')+')';
+}
 function renderGiveaway(d){
  const entries=d.entries||[],winners=d.winners||[];
  let out=stats([['STATUS',d.open?'ENTRIES OPEN':'ENTRIES PAUSED'],['KEYWORD',d.keyword?'!'+d.keyword:'—'],['ENTRIES',entries.length],['LATEST WINNER',d.winner?'@'+d.winner:'—']]);
@@ -42,6 +55,7 @@ async function refresh(){
   if(type==='tournament')renderTournament(data);
   else if(type==='bonus_hunt')renderBonus(data);
   else if(type==='cozies')renderCozies(data);
+  else if(type==='wheel')renderWheel(data);
   else renderGiveaway(data);
   statusEl.textContent='LIVE · '+(snap.updated_at?new Date(snap.updated_at).toLocaleTimeString():'WAITING FOR FIRST SYNC');
  }catch(e){statusEl.textContent='RECONNECTING';root.innerHTML='<p class="empty">Waiting for Daniel’s manager page to sync live data. Keep the manager signed in and open.</p>';}
