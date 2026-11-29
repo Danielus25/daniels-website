@@ -914,7 +914,7 @@ kickSignInButton?.addEventListener('click',async(event)=>{
   // A stale or unverified token must never trap the button in a fake signed-in state.
   window.location.assign(KICK_AUTH_URL+'/login');
 });
-function saveTourneyState(sync=true){try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot(); if(typeof window.queuePredictionBracketSync==='function')window.queuePredictionBracketSync();}
+function saveTourneyState(sync=true){tourneyState.updatedAt=new Date().toISOString();try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot(); if(typeof window.queuePredictionBracketSync==='function')window.queuePredictionBracketSync();}
 function tournamentPlayerLabel(p){return typeof p==='string'?p:(p.name||'Player');}
 function tournamentPlayerGame(p){return typeof p==='string'?'':(p.game||'');}
 function tournamentPlayerBuyIn(p){return typeof p==='string'?0:Number(p.buyIn||0);}
