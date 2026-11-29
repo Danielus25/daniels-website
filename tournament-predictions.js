@@ -32,7 +32,7 @@
       name: String(typeof player === 'string' ? player : (player.name || player.username || '')),
       game: String(typeof player === 'string' ? '' : (player.game || ''))
     })) : [];
-    return JSON.stringify({ name: bracket?.name || 'Tournament', players, firstRound: bracket?.rounds?.[0] || [] });
+    return JSON.stringify({ name: bracket?.name || 'Tournament', players, firstRound: (bracket?.rounds?.[0] || []).map(match => ({ a: match.a, b: match.b })) });
   }
 
   function queuePredictionBracketSync(reset = false) {
