@@ -701,9 +701,9 @@ const $=id=>document.getElementById(id);
 document.addEventListener('click',async function(event){
   const button=event.target&&event.target.closest?event.target.closest('#restorePlayers,#removeSavedPlayers,#removeBracketPlayers'):null;
   if(!button)return;
-  // Always handle saved-player removal here in capture phase so it cannot be
-  // bypassed by a later initializer replacing the button's onclick handler.
-  if(button.id==='removeSavedPlayers'){
+  // The independent end-of-document handler owns all remove actions.
+  if(button.id==='removeSavedPlayers'||button.id==='removeBracketPlayers'||button.id==='removeBracketPlayersSecondary')return;
+  if(false){
     event.preventDefault();
     event.stopImmediatePropagation();
     tourneyState.savedPlayers=[];
