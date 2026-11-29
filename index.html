@@ -1281,10 +1281,32 @@ $('addPlayer').onclick=()=>{
 };
 ['playerName','playerGame','playerBuyIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('addPlayer').click();}));
 $('addAllQueue').onclick=()=>{
-  const queue=Array.isArray(window.slotCallsQueue)?window.slotCallsQueue:[];
-  if(!queue.length){$('queueImportStatus').textContent='No connected Slot Calls queue found yet. Once Daniel’s queue is wired up, queued viewers can be added here in one click.';return;}
-  let added=0;queue.forEach(item=>{if(addTournamentPlayer(item.username||item.name,item.game||item.slot, item.buyIn||0))added++;});
-  $('queueImportStatus').textContent=added+' player(s) added from Slot Calls.';
+  const pending=Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries.slice():[];
+  if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding queued REG/SUPER players.';return;}
+  if(!pending.length){$('queueImportStatus').textContent='There are no pending Tournament slot requests to add.';return;}
+  let added=0,skipped=0;
+  const addedIds=[];
+  for(const entry of pending){
+    const name=String(entry.name||'').trim().replace(/^@/,'');
+    const game=String(entry.game||'').trim();
+    const slotType=String(entry.slotType||entry.slot_type||'').trim().toUpperCase();
+    const buyIn=Math.max(0,Number(entry.buyIn||0));
+    if(!name||!game||!['REG','SUPER'].includes(slotType)){skipped++;continue;}
+    if(tourneyState.players.length>=Number(tourneyState.limit)){skipped++;continue;}
+    const cap=Number(tourneyState.entriesPerPerson||1);
+    if(tourneyState.players.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length>=cap){skipped++;continue;}
+    if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){skipped++;continue;}
+    tourneyState.players.push({name,game,buyIn,slotType,entryId:entry.id});
+    addedIds.push(String(entry.id));added++;
+  }
+  if(added){
+    tourneyState.pendingSlotEntries=pending.filter(entry=>!addedIds.includes(String(entry.id)));
+    tourneyState.rounds=[buildTournamentFirstRound()];
+    tourneyState.results=[];tourneyState.activeMatch=null;
+    saveTourneyState(false);renderTourney();
+    if(typeof publishTournamentConfig==='function')publishTournamentConfig();
+  }
+  $('queueImportStatus').textContent=added+' Tournament player(s) added from pending REG/SUPER requests.'+(skipped?' '+skipped+' request(s) skipped because of bracket capacity, duplicate games, entry limits, or invalid details.':'');
 };
 $('restorePlayers').onclick=()=>{
   if(!tourneyState.savedPlayers.length){$('queueImportStatus').textContent='No saved player list is available yet.';return;}
