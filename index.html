@@ -1069,10 +1069,7 @@ function renderTourney(){
         if(match.winner){const win=document.createElement('span');win.className='tool-status';win.textContent='✓ '+(match.winner==='BYE'?'Bye advances':match.winner)+' advances';row.append(win);}
         block.append(row);
       }
-      const roundPayouts=actualRound.flatMap((match,mi)=>[match.a,match.b].map(name=>({name,match:mi+1,payout:Number(match.payouts?.[name]||0),player:tournamentSlotPlayer(name)}))).filter(item=>item.player&&item.payout>0).sort((a,b)=>b.payout-a.payout);
-      const high=document.createElement('p');high.className='tool-status round-high-payout';
-      high.textContent=roundPayouts.length?'🏆 Highest game payout this round: '+tournamentPlayerGame(roundPayouts[0].player)+' — @'+tournamentPlayerLabel(roundPayouts[0].player)+' · $'+roundPayouts[0].payout.toFixed(2)+' (Match '+roundPayouts[0].match+')':'Highest game payout this round: Add payouts after opening the games.';
-      block.append(high);$('bracketView').append(block);
+      $('bracketView').append(block);
     });
   }
   renderTournamentWinners();
