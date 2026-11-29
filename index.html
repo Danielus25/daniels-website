@@ -1300,7 +1300,7 @@ $('clearWinners').onclick=()=>{if(!confirm('Clear all saved tournament winners a
 $('newTournament').onclick=()=>$('clearTourney').click();
 $('clearTourney').onclick=async()=>{
   if(!confirm('Clear players and start a new tournament?'))return;
-  const keepLimit=tourneyState.limit;tourneyState={name:'',limit:keepLimit,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],savedPlayers:[],rounds:[],results:[],activeMatch:null};saveTourneyState();renderTourney();
+  const keepLimit=tourneyState.limit;tourneyState={name:'',limit:keepLimit,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],savedPlayers:[],rounds:[],results:[],activeMatch:null};saveTourneyState();renderTourney();if(typeof window.resetTournamentPredictions==='function')await window.resetTournamentPredictions();
   if(kickSession&&window.kickDashboardAuthorized){try{const response=await fetch(BONUS_HUNT_API_URL+'/tournament-slots/clear',{method:'POST',headers:{Authorization:'Bearer '+kickSession}});if(!response.ok)throw new Error('Could not clear pending Tournament slot requests.');$('queueImportStatus').textContent='Tournament reset. Pending REG/SUPER slot requests cleared.';}catch(error){$('queueImportStatus').textContent=error.message;}}
 };
 renderTourney();
