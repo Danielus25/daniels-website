@@ -1182,6 +1182,12 @@ function saveTournamentMatchPayout(ri,mi,side,input){
         $('queueImportStatus').textContent='Both payouts saved. '+(xA>xB?'Player 1':'Player 2')+' has the highest X ('+Math.max(xA,xB).toFixed(2)+'x) and advances automatically.';
         return;
       }
+      if(match.winner){
+        match.winner='';
+        tourneyState.activeMatch=null;
+        tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
+        tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
+      }
       saveTourneyState();renderTourney();
       $('queueImportStatus').textContent='Both players have the same X multiplier ('+xA.toFixed(2)+'x). Click the player who advances.';
       return;
