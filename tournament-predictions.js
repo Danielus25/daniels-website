@@ -9,6 +9,8 @@
   let busy = false;
   let syncTimer = null;
   let lastSyncFingerprint = '';
+  let lastLineupFingerprint = '';
+  let draftDirty = false;
 
   const authHeaders = () => kickSession
     ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + kickSession }
@@ -25,6 +27,14 @@
     };
   }
 
+  function lineupFingerprint(bracket) {
+    const players = Array.isArray(bracket?.players) ? bracket.players.map(player => ({
+      name: String(typeof player === 'string' ? player : (player.name || player.username || '')),
+      game: String(typeof player === 'string' ? '' : (player.game || ''))
+    })) : [];
+    return JSON.stringify({ name: bracket?.name || 'Tournament', players, firstRound: bracket?.rounds?.[0] || [] });
+  }
+
   function queuePredictionBracketSync(reset = false) {
     if (!window.kickDashboardAuthorized || !kickSession) return;
     clearTimeout(syncTimer);
@@ -36,6 +46,8 @@
     if (!window.kickDashboardAuthorized || !kickSession) return false;
     const bracket = bracketPayload();
     const fingerprint = JSON.stringify(bracket);
+    const currentLineupFingerprint = lineupFingerprint(bracket);
+    const resetPredictions = !!reset || (!!lastLineupFingerprint && currentLineupFingerprint !== lastLineupFingerprint);
     if (!reset && fingerprint === lastSyncFingerprint) return true;
     try {
       const response = await fetch(API + '/bracket', {
@@ -44,13 +56,14 @@
         body: JSON.stringify({
           bracket,
           locked: !!tourneyState.guessesLocked || !!tourneyState.activeMatch || (tourneyState.results || []).length > 0,
-          reset_predictions: !!reset
+          reset_predictions: resetPredictions
         })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not sync the tournament bracket.');
       sharedBracket = bracket;
       sharedBracketUpdatedAt = result.updated_at || new Date().toISOString();
+      lastLineupFingerprint = currentLineupFingerprint;
       lastSyncFingerprint = fingerprint;
       return true;
     } catch (error) {
@@ -215,6 +228,7 @@
           button.disabled = !viewer || settings.locked || !settings.enabled || slot === 'BYE';
           button.addEventListener('click', () => {
             match.winner = slot;
+            draftDirty = true;
             draft.rounds = buildDraftRounds();
             renderPredictions();
           });
@@ -247,6 +261,7 @@
       tourneyState.guessesLocked = settings.locked;
       sharedBracket = data.bracket || null;
       sharedBracketUpdatedAt = data.updated_at || '';
+      lastLineupFingerprint = lineupFingerprint(sharedBracket);
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
       try { cachedUser = JSON.parse(localStorage.getItem('danielus25_kick_user') || 'null'); } catch {}
@@ -254,12 +269,10 @@
         ? { id: (currentKickUser || cachedUser).user_id, name: (currentKickUser || cachedUser).name }
         : null;
 
-      if (data.viewer?.picks && Array.isArray(data.viewer.picks)) {
-        draft = { rounds: data.viewer.picks };
-      } else if (!settings.locked && settings.enabled && viewer) {
-        draft = { rounds: buildDraftRounds() };
-      } else {
-        draft = null;
+      if (!draftDirty) {
+        if (data.viewer?.picks && Array.isArray(data.viewer.picks)) draft = { rounds: data.viewer.picks };
+        else if (!settings.locked && settings.enabled && viewer) draft = { rounds: buildDraftRounds() };
+        else draft = null;
       }
 
       const hasRemoteBracket = Array.isArray(sharedBracket?.rounds) && sharedBracket.rounds.length > 0;
@@ -304,6 +317,7 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not save your bracket guesses.');
+      draftDirty = false;
       if (status) status.textContent = result.message || 'Your bracket guesses are saved.';
       await loadPredictions();
     } catch (error) {
@@ -322,6 +336,7 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not clear bracket guesses.');
       draft = null;
+      draftDirty = false;
       const status = document.getElementById('predictionStatus');
       if (status) status.textContent = result.message || 'All guesses cleared.';
       await loadPredictions();
@@ -380,6 +395,7 @@
     await setPredictionSettings({ enabled: true, locked: false });
     await publishBracket(true);
     draft = null;
+    draftDirty = false;
     await loadPredictions();
   };
 
