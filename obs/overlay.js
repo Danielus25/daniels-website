@@ -28,10 +28,9 @@ function renderCozies(d){
  root.innerHTML=out;
 }
 function renderWheel(d){
- const names=d.names||[],games=d.games||[],last=d.lastSpin||null;
- const wheel=(items,label)=>'<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel" style="background:'+wheelGradient(items)+'"><span>'+esc(items.length+' ENTRIES')+'</span></div><div class="obs-wheel-list">'+(items.length?items.map((x,i)=>'<span>'+esc((i+1)+'. '+x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
- const winner=last?'<div class="obs-wheel-winner"><small>LAST SPIN · '+esc(last.kind||'RESULT')+'</small><strong>'+(last.name?'👑 '+esc(last.name):'')+(last.name&&last.game?' <span>+</span> ':'')+(last.game?'🎰 '+esc(last.game):'')+'</strong><small>'+esc(last.at?new Date(last.at).toLocaleString():'')+'</small></div>':'<div class="obs-wheel-winner"><small>LAST SPIN</small><strong>READY TO SPIN</strong></div>';
- root.innerHTML=winner+'<div class="obs-wheel-pair">'+wheel(names,'🎡 NAMES WHEEL')+wheel(games,'🎰 GAMES WHEEL')+'</div>';
+ const names=d.names||[],games=d.games||[];
+ const wheel=(items,label)=>'<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel" style="background:'+wheelGradient(items)+'"></div></article>';
+ root.innerHTML='<div class="obs-wheel-pair">'+wheel(names,'🎡 NAMES')+wheel(games,'🎰 GAMES')+'</div>';
 }
 function wheelGradient(items){
  if(!items.length)return 'conic-gradient(#182b3f,#243e56,#182b3f)';
