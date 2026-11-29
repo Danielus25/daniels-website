@@ -1203,7 +1203,7 @@ function renderTournamentWinners(){
     const payout=document.createElement('span');
     const playerName=String(r.winner||'').replace(/^Player \d+ — @/,'').replace(/^@/,'');
     const player=tourneyState.players.find(p=>tournamentPlayerLabel(p).toLowerCase()===playerName.toLowerCase());
-    const buy=Number(player?tournamentPlayerBuyIn(player):r.buyIn||0),paid=Number(player?tournamentPlayerPayout(player):r.payout||0);payout.textContent='Buy-in: $'+buy.toFixed(2)+' · Payout: $'+paid.toFixed(2)+(buy>0?' · '+(paid/buy).toFixed(2)+'x':'');
+    const buy=Number(r.buyIn||0),paid=Number(r.payout||0);payout.textContent='Buy-in: $'+buy.toFixed(2)+' · Payout: $'+paid.toFixed(2)+(buy>0?' · '+(paid/buy).toFixed(2)+'x':'');
     row.append(label,payout);list.append(row);
   });
 }
