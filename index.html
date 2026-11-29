@@ -964,7 +964,7 @@ function renderTourney(){
       details.textContent=String(entry.game||'')+' · '+String(entry.slotType||'').toUpperCase();
       row.append(details);
       const add=document.createElement('button');add.type='button';add.className='tool-btn primary';
-      add.textContent='ADD TO BRACKET';add.disabled=!tourneyState.open||tourneyState.players.length>=tourneyState.limit;
+      add.textContent='ADD';add.disabled=!tourneyState.open||tourneyState.players.length>=tourneyState.limit;
       add.onclick=()=>{
         if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding this player.';return;}
         const ok=addTournamentPlayer(entry.name,entry.game,entry.buyIn||0);
