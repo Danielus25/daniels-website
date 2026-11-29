@@ -1109,6 +1109,10 @@ $('toggleTourneyEntries').onclick=async()=>{
     return;
   }
   $('queueImportStatus').textContent=nextState?'Tournament entries are ON and synced. REG/SUPER games will now be added to the bracket.':'Tournament entries are OFF and synced. New Tournament entries are closed.';
+  // Tournament status is independent of Bonus Hunt slot calls. Re-read the
+  // authoritative Bonus Hunt state after either Tournament toggle so the
+  // Bonus Hunt page never displays a stale locally cached ON/OFF value.
+  if(typeof loadSharedBonusState==='function') await loadSharedBonusState();
   if(nextState) await syncTournamentSlotEntries();
 };
 $('shufflePlayers').onclick=()=>{
