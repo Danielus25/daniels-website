@@ -1143,14 +1143,27 @@ function saveTournamentMatchPayout(ri,mi,side,input){
   if(player&&typeof player==='object')player.payout=value;
   const a=String(match.payouts.a??'').trim(),b=String(match.payouts.b??'').trim();
   const bothSaved=a!==''&&b!==''&&[a,b].every(v=>Number.isFinite(Number(v))&&Number(v)>=0);
-  if(bothSaved&&Number(a)!==Number(b)){
-    const winner=Number(a)>Number(b)?match.a:match.b;
-    setTournamentWinner(ri,mi,winner);
-    $('queueImportStatus').textContent='Both game payouts are saved. The higher-paying player advances.';
+  if(bothSaved){
+    const playerA=tournamentSlotPlayer(match.a),playerB=tournamentSlotPlayer(match.b);
+    const buyA=tournamentPlayerBuyIn(playerA),buyB=tournamentPlayerBuyIn(playerB);
+    if(buyA>0&&buyB>0){
+      const xA=Number(a)/buyA,xB=Number(b)/buyB;
+      if(Math.abs(xA-xB)>0.0000001){
+        const winner=xA>xB?match.a:match.b;
+        setTournamentWinner(ri,mi,winner);
+        $('queueImportStatus').textContent='Both payouts saved. '+(xA>xB?'Player 1':'Player 2')+' has the highest X ('+Math.max(xA,xB).toFixed(2)+'x) and advances automatically.';
+        return;
+      }
+      saveTourneyState();renderTourney();
+      $('queueImportStatus').textContent='Both players have the same X multiplier ('+xA.toFixed(2)+'x). Click the player who advances.';
+      return;
+    }
+    saveTourneyState();renderTourney();
+    $('queueImportStatus').textContent='Both payouts saved, but both players need a buy-in above $0 to compare X. Enter the missing buy-in or click the player who advances.';
     return;
   }
   saveTourneyState();renderTourney();
-  $('queueImportStatus').textContent=bothSaved?'Both payouts saved. They are tied, so click the player who advances.':'This player’s payout is saved. Save the other player’s payout to finish the match.';
+  $('queueImportStatus').textContent='This player’s payout is saved. Save the other player’s payout to compare X and advance the higher multiplier.';
 }
 function setTournamentWinner(ri,mi,name){
   const match=tourneyState.rounds[ri]?.[mi];if(!match)return;
