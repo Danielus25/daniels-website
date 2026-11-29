@@ -1850,6 +1850,75 @@ window.addEventListener('hashchange',()=>{
 
 
 </script>
+<script>
+/* Independent Kick session keeper: runs even if the main site script has an unrelated error. */
+(function(){
+  const AUTH='https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/kick-auth';
+  const button=document.getElementById('kickSignInButton');
+  if(!button)return;
+  let session='';
+  let user=null;
+  function cachedUser(){
+    try{const value=JSON.parse(localStorage.getItem('danielus25_kick_user')||'null');return value&&value.user_id?value:null;}catch(e){return null;}
+  }
+  function clearSession(){
+    session='';user=null;
+    try{localStorage.removeItem('danielus25_kick_session');localStorage.removeItem('danielus25_kick_user');}catch(e){}
+  }
+  function paint(account){
+    user=account||null;
+    button.disabled=false;
+    button.textContent=user?'SIGNED IN · '+String(user.name||'Kick user'):'SIGN IN WITH KICK';
+    button.setAttribute('aria-label',user?'Sign out of Kick account '+String(user.name||'Kick user'):'Sign in with Kick');
+    button.title=user?'Signed in to Kick as '+String(user.name||'Kick user')+'. Click to sign out.':'Sign in with Kick';
+  }
+  async function restore(){
+    const match=location.hash.slice(1).match(/(?:^|&)kick_session=([^&]+)/);
+    if(match){
+      try{session=decodeURIComponent(match[1]);localStorage.setItem('danielus25_kick_session',session);}catch(e){session='';}
+      let page='home';
+      try{page=localStorage.getItem('danielus25_active_tab')||'home';}catch(e){}
+      if(!document.getElementById(page)?.classList.contains('page'))page='home';
+      history.replaceState(null,'',location.pathname+location.search+'#'+page);
+    }else{
+      try{session=localStorage.getItem('danielus25_kick_session')||'';}catch(e){session='';}
+    }
+    if(!session){paint(null);return;}
+    try{
+      const response=await fetch(AUTH+'/me',{cache:'no-store',headers:{Authorization:'Bearer '+session}});
+      if(response.status===401||response.status===403){clearSession();paint(null);return;}
+      if(!response.ok)throw new Error('Could not verify saved Kick login.');
+      const result=await response.json();
+      if(!result.user?.user_id)throw new Error('Kick account was not returned.');
+      user=result.user;
+      try{localStorage.setItem('danielus25_kick_user',JSON.stringify(user));}catch(e){}
+      paint(user);
+      heartbeat();
+    }catch(e){
+      const saved=cachedUser();
+      if(saved)paint(saved);else paint(null);
+      button.title=saved?'Connection check failed; showing the saved Kick account.':'Could not verify Kick login. Click to sign in again.';
+    }
+  }
+  async function heartbeat(){
+    if(!session)return;
+    try{await fetch(AUTH+'/heartbeat',{method:'POST',headers:{Authorization:'Bearer '+session}});}catch(e){}
+  }
+  button.addEventListener('click',async function(event){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(session&&user){
+      if(!window.confirm('Are you sure you want to sign out of Kick?'))return;
+      const old=session;
+      try{await fetch(AUTH+'/logout',{method:'POST',headers:{Authorization:'Bearer '+old}});}catch(e){}
+      clearSession();paint(null);return;
+    }
+    window.location.assign(AUTH+'/login');
+  },true);
+  restore();
+  window.setInterval(heartbeat,30000);
+})();
+</script>
 </body>
 </html>+Number(player?tournamentPlayerBuyIn(player):r.buyIn||0).toFixed(2)+' · Payout: list.append(row);});
 }
