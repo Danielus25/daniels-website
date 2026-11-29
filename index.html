@@ -960,7 +960,18 @@ function renderTourney(){
     buyInput.onchange=()=>{const n=Number(buyInput.value||0);if(p){if(typeof p==='string')tourneyState.players[i]={name:p,game:gameInput.value,buyIn:n};else p.buyIn=n;}else{if(!Array.isArray(tourneyState.slotBuyIns))tourneyState.slotBuyIns=[];tourneyState.slotBuyIns[i]=n;}saveTourneyState();renderTourney();};
     buyLabel.append(buyInput);row.append(buyLabel);
     const remove=document.createElement('button');remove.type='button';remove.textContent='REMOVE';remove.disabled=!p;
-    remove.onclick=()=>{tourneyState.players.splice(i,1);if(Array.isArray(tourneyState.slotBuyIns))tourneyState.slotBuyIns.splice(i,1);saveTourneyState();renderTourney();};
+    remove.onclick=()=>{
+      // Imported !slot players must also be suppressed from the server sync;
+      // otherwise the next poll makes the name/game flash back into the list.
+      if(p&&typeof p==='object'&&p.entryId){
+        if(!Array.isArray(tourneyState.removedSlotEntryIds))tourneyState.removedSlotEntryIds=[];
+        const removedId=String(p.entryId);
+        if(!tourneyState.removedSlotEntryIds.includes(removedId))tourneyState.removedSlotEntryIds.push(removedId);
+      }
+      tourneyState.players.splice(i,1);
+      if(Array.isArray(tourneyState.slotBuyIns))tourneyState.slotBuyIns.splice(i,1);
+      saveTourneyState();renderTourney();
+    };
     row.append(remove);$('playerList').append(row);
   }
   $('bracketView').innerHTML='';
@@ -1272,6 +1283,11 @@ async function syncTournamentSlotEntries(){
     const seen={};
     let added=0;
     for(const entry of (Array.isArray(result.entries)?result.entries:[])){
+      // A manager may remove one imported player from the bracket. Keep that
+      // entry suppressed across polling and page refreshes instead of letting
+      // the one-second server sync immediately put it back.
+      const removedIds=Array.isArray(tourneyState.removedSlotEntryIds)?tourneyState.removedSlotEntryIds:[];
+      if(removedIds.includes(String(entry.id))) continue;
       const name=String(entry.viewer||'').trim().replace(/^@/,'');
       const game=String(entry.game||'').trim();
       const slotType=String(entry.slot_type||'').toUpperCase();
