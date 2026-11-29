@@ -325,6 +325,10 @@ body:has(#randomizer.active){
       </div>
       <p id="queueImportStatus" class="tool-status" aria-live="polite"></p>
       <div class="tool-divider"></div>
+      <h3>Incoming !slot requests</h3>
+      <p class="muted">REG and SUPER requests wait here until you choose ADD TO BRACKET.</p>
+      <div id="tournamentRequestsList" class="tool-list"><p class="muted">No pending Tournament requests.</p></div>
+      <div class="tool-divider"></div>
       <h3>Player entry</h3>
       <div class="tool-grid">
         <label class="tool-field">Kick username<input id="playerName" maxlength="30" placeholder="Kick username"></label>
@@ -944,6 +948,45 @@ function renderTourney(){
   $('playerCount').textContent=tourneyState.players.length+' / '+tourneyState.limit+' players';
   $('openSpots').textContent=Math.max(0,tourneyState.limit-tourneyState.players.length)+' open spots';
   $('bracketSummary').textContent=(tourneyState.name||'Chaos Tournament')+' · '+tourneyState.limit+'-player tournament · '+tourneyState.players.length+' entered. Click a name to advance them.';
+  // Render incoming REG/SUPER chat requests separately. They do not occupy
+  // bracket slots until an organizer explicitly adds them.
+  const requestList=$('tournamentRequestsList');
+  if(requestList){
+    requestList.innerHTML='';
+    const requests=Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[];
+    if(!requests.length)requestList.innerHTML='<p class="muted">No pending Tournament requests.</p>';
+    requests.forEach((entry,index)=>{
+      const row=document.createElement('div');row.className='tournament-player-slot';
+      const title=document.createElement('strong');title.className='slot-title';
+      title.textContent='Request '+(index+1)+' — @'+String(entry.name||'');
+      row.append(title);
+      const details=document.createElement('p');details.className='muted';
+      details.textContent=String(entry.game||'')+' · '+String(entry.slotType||'').toUpperCase();
+      row.append(details);
+      const add=document.createElement('button');add.type='button';add.className='tool-btn primary';
+      add.textContent='ADD TO BRACKET';add.disabled=!tourneyState.open||tourneyState.players.length>=tourneyState.limit;
+      add.onclick=()=>{
+        if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding this player.';return;}
+        const ok=addTournamentPlayer(entry.name,entry.game,entry.buyIn||0);
+        if(!ok)return;
+        const player=tourneyState.players[tourneyState.players.length-1];
+        player.slotType=String(entry.slotType||'').toUpperCase();
+        player.entryId=entry.id;
+        tourneyState.pendingSlotEntries=tourneyState.pendingSlotEntries.filter(x=>String(x.id)!==String(entry.id));
+        saveTourneyState();renderTourney();
+        $('queueImportStatus').textContent='@'+entry.name+' ('+player.slotType+') added to the Tournament bracket.';
+      };
+      row.append(add);
+      const removeRequest=document.createElement('button');removeRequest.type='button';removeRequest.className='tool-btn danger';removeRequest.textContent='REMOVE';
+      removeRequest.onclick=()=>{
+        if(!Array.isArray(tourneyState.removedSlotEntryIds))tourneyState.removedSlotEntryIds=[];
+        if(!tourneyState.removedSlotEntryIds.includes(String(entry.id)))tourneyState.removedSlotEntryIds.push(String(entry.id));
+        tourneyState.pendingSlotEntries=tourneyState.pendingSlotEntries.filter(x=>String(x.id)!==String(entry.id));
+        saveTourneyState();renderTourney();
+      };
+      row.append(removeRequest);requestList.append(row);
+    });
+  }
   $('playerList').innerHTML='';
   for(let i=0;i<tourneyState.limit;i++){
     const p=tourneyState.players[i]||null;
@@ -1294,33 +1337,24 @@ async function syncTournamentSlotEntries(){
       if(!name||!game||!['REG','SUPER'].includes(slotType)) continue;
       const signature=name.toLowerCase()+'|'+game.toLowerCase()+'|'+slotType;
       seen[signature]=(seen[signature]||0)+1;
-      const existingCount=tourneyState.players.filter(p=>
-        tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase() &&
-        tournamentPlayerGame(p).trim().toLowerCase()===game.toLowerCase() &&
-        String(typeof p==='string'?'':(p.slotType||p.slot_type||'')).toUpperCase()===slotType
-      ).length;
-      if(existingCount>=seen[signature]){
+      const alreadyPending=(Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[]).some(x=>String(x.id)===String(entry.id));
+      const alreadyInBracket=tourneyState.players.some(p=>String(p&&p.entryId||'')===String(entry.id));
+      if(alreadyPending||alreadyInBracket) {
         if(!entry.imported_at) importedIds.push(entry.id);
         continue;
       }
       if(!tourneyState.duplicateGames && tourneyState.players.some(p=>tournamentPlayerGame(p).trim().toLowerCase()===game.toLowerCase())){
-        // The server may have accepted this request before DUP OFF was synced.
-        // Mark it processed so the same rejected duplicate is not retried forever.
         if(!entry.imported_at) importedIds.push(entry.id);
         continue;
       }
-      if(tourneyState.players.length>=tourneyState.limit) break;
-      tourneyState.players.push({
-        name,game,buyIn:Number(tourneyState.slotBuyIns?.[tourneyState.players.length]||0),
-        slotType,entryId:entry.id
-      });
+      if(!Array.isArray(tourneyState.pendingSlotEntries))tourneyState.pendingSlotEntries=[];
+      tourneyState.pendingSlotEntries.push({id:String(entry.id),name,game,slotType,buyIn:0});
       if(!entry.imported_at) importedIds.push(entry.id);
       added++;
     }
     if(added){
-      if(!Array.isArray(tourneyState.rounds)||!tourneyState.rounds.length)
-        tourneyState.rounds=[buildTournamentFirstRound()];
       saveTourneyState();renderTourney();
+      $('queueImportStatus').textContent=added+' new REG/SUPER request(s) waiting for approval.';
     }
     if(importedIds.length){
       const marked=await fetch(BONUS_HUNT_API_URL+'/tournament-slots/imported',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify({ids:importedIds})});
