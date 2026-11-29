@@ -618,7 +618,7 @@ body:has(#randomizer.active){
       <button class="feature obs-feature" type="button" onclick="window.open('./obs/bonus-hunt.html','_blank','noopener')"><b>💰 Bonus Hunt</b><small>Current hunt, bonuses, payouts, and queue.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
       <button class="feature obs-feature" type="button" onclick="window.open('./obs/cozies.html','_blank','noopener')"><b>🎮 Cozies</b><small>Cozies queue, bonus list, and payouts.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
       <button class="feature obs-feature" type="button" onclick="window.open('./obs/giveaway.html','_blank','noopener')"><b>🎁 Giveaway</b><small>Live entries, status, and winner display.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
-    </div><p class="tool-note">OBS sources use Daniel's own Supabase project and are separate from the manager controls.</p></div>
+    <button class="feature obs-feature" type="button" onclick="window.open('./obs/wheel.html','_blank','noopener')"><b>🎡 Wheel of Names</b><small>Live name and game wheels with the latest spin result.</small><span class="visit">OPEN OBS DISPLAY →</span></button></div><p class="tool-note">OBS sources use Daniel's own Supabase project and are separate from the manager controls.</p></div>
   </section>
 
   <div class="notice"><strong>18+ only.</strong> Gambling involves risk. Set limits, never chase losses, and only participate where legal.</div>
@@ -1747,7 +1747,9 @@ let wheelNames=[],wheelGames=[],wheelSettings={autoAdd:false,duplicates:false,pe
 try{const v=JSON.parse(localStorage.getItem(wheelStoreKey)||'[]');if(Array.isArray(v))wheelNames=v;}catch(e){}
 try{const v=JSON.parse(localStorage.getItem(gameWheelStoreKey)||'[]');if(Array.isArray(v))wheelGames=v;}catch(e){}
 try{wheelSettings={...wheelSettings,...JSON.parse(localStorage.getItem(wheelSettingsKey)||'{}')};}catch(e){}
-function saveWheelLists(){try{localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));}catch(e){}}
+let wheelLastSpin=null;
+try{wheelLastSpin=JSON.parse(localStorage.getItem('danielus25_wheel_last_spin_v1')||'null');}catch(e){}
+function saveWheelLists(){try{localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));}catch(e){} publishObsSnapshot();}
 function wheelEntryCount(items,id){const field=$(id);const entries=field?field.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[];return Math.max(items.length,entries.length);}
 function updateWheelDisc(items,discId,hubLabel){
  const disc=$(discId);disc.innerHTML='';
@@ -1824,6 +1826,9 @@ async function spinOneWheel(items,discId,resultId,label,kind){
  button.disabled=true;
  const index=Math.floor(Math.random()*items.length);
  const result=await spinWheelToIndex(items,discId,resultId,label,index);
+ wheelLastSpin={kind:kind==='name'?'NAME':'GAME',name:kind==='name'?result.chosen:null,game:kind==='game'?result.chosen:null,at:new Date().toISOString()};
+ try{localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));}catch(e){}
+ publishObsSnapshot();
  lastSingleWheelResult={kind,index,value:result.chosen,resultId,label:label.toUpperCase()};
  $('singleWheelPopupLabel').textContent=lastSingleWheelResult.label;
  $('singleWheelPopupValue').textContent=lastSingleWheelResult.value;
@@ -1843,6 +1848,9 @@ $('spinBoth').onclick=async()=>{
   spinWheelToIndex(wheelGames,'gameWheelDisc','gameWheelResult','game',gameIndex)
  ]);
  lastBothWheelResults={name:results[0].chosen,game:results[1].chosen,nameIndex:results[0].index,gameIndex:results[1].index};
+ wheelLastSpin={kind:'BOTH',name:results[0].chosen,game:results[1].chosen,at:new Date().toISOString()};
+ try{localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));}catch(e){}
+ publishObsSnapshot();
  $('wheelPopupName').textContent=lastBothWheelResults.name;
  $('wheelPopupGame').textContent=lastBothWheelResults.game;
  $('wheelResultsModal').showModal();
@@ -1993,6 +2001,7 @@ function publishObsSnapshot(){
   try{
    const snapshot={
     tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.players||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
+    wheel:{names:wheelNames||[],games:wheelGames||[],settings:wheelSettings||{},lastSpin:wheelLastSpin||null},
     bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn},
     cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[]},
     giveaway:{open:!!giveaway.open,keyword:giveaway.keyword||'',entries:giveaway.entries||[],winner:giveaway.winner||'',winners:giveaway.winners||[]}
