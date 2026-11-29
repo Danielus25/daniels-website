@@ -261,7 +261,9 @@
       tourneyState.guessesLocked = settings.locked;
       sharedBracket = data.bracket || null;
       sharedBracketUpdatedAt = data.updated_at || '';
-      lastLineupFingerprint = lineupFingerprint(sharedBracket);
+      const nextLineupFingerprint = lineupFingerprint(sharedBracket);
+      if (lastLineupFingerprint && nextLineupFingerprint !== lastLineupFingerprint) { draft = null; draftDirty = false; }
+      lastLineupFingerprint = nextLineupFingerprint;
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
       try { cachedUser = JSON.parse(localStorage.getItem('danielus25_kick_user') || 'null'); } catch {}
