@@ -42,7 +42,7 @@
         headers: authHeaders(),
         body: JSON.stringify({
           bracket,
-          locked: !!tourneyState.activeMatch || (tourneyState.results || []).length > 0,
+          locked: !!tourneyState.guessesLocked || !!tourneyState.activeMatch || (tourneyState.results || []).length > 0,
           reset_predictions: !!reset
         })
       });
@@ -72,7 +72,7 @@
         settings.enabled = result.enabled;
         tourneyState.guessesOn = result.enabled;
       }
-      if (typeof result.locked === 'boolean') settings.locked = result.locked;
+      if (typeof result.locked === 'boolean') { settings.locked = result.locked; tourneyState.guessesLocked = result.locked; }
       renderPredictions();
       return true;
     } catch (error) {
@@ -242,6 +242,7 @@
 
       settings = { enabled: data.enabled !== false, locked: !!data.locked };
       tourneyState.guessesOn = settings.enabled;
+      tourneyState.guessesLocked = settings.locked;
       sharedBracket = data.bracket || null;
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
@@ -355,6 +356,7 @@
       );
       if (mi >= 0) {
         tourneyState.activeMatch = { round: ri, match: mi };
+        tourneyState.guessesLocked = true;
         saveTourneyState();
         renderTourney();
         setPredictionSettings({ locked: true });
@@ -380,6 +382,7 @@
     const originalWinner = window.setTournamentWinner;
     window.setTournamentWinner = function (...args) {
       tourneyState.activeMatch = null;
+      tourneyState.guessesLocked = true;
       const result = originalWinner.apply(this, args);
       setPredictionSettings({ locked: true });
       queuePredictionBracketSync();
