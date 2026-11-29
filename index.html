@@ -1203,7 +1203,7 @@ function setTournamentWinner(ri,mi,name){
     }
   }
   match.winner=name;
-  tourneyState.results=tourneyState.results.filter(r=>!(r.round===ri+1&&r.match===mi+1));
+  tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
   tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
   let round=tourneyState.rounds[ri];
   if(round.every(m=>m.winner)){
