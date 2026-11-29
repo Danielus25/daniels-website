@@ -1037,35 +1037,42 @@ function renderTourney(){
   $('bracketView').innerHTML='';
   if(!tourneyState.rounds.length){$('bracketView').innerHTML='<p class="muted">Add players, then create the bracket.</p>';}
   else{
-    const roundNames=tourneyState.rounds.length===1?['Round 1']:tourneyState.rounds.map((r,i)=>i===tourneyState.rounds.length-1&&r.length===1?'Final':(r.length===2?'Semi-finals':'Round '+(i+1)));
-    tourneyState.rounds.forEach((round,ri)=>{
+    const total=Math.max(4,Number(tourneyState.limit)||8);
+    const roundCounts=[];
+    let count=Math.ceil(total/2);
+    while(true){roundCounts.push(count);if(count<=1)break;count=Math.ceil(count/2);}
+    const roundNames=roundCounts.map((n,i)=>i===roundCounts.length-1?'Final':i===roundCounts.length-2?'Semi-finals':i===roundCounts.length-3&&roundCounts.length>3?'Quarter-finals':'Round '+(i+1));
+    roundCounts.forEach((matchCount,ri)=>{
+      const actualRound=tourneyState.rounds[ri]||[];
       const block=document.createElement('div');block.className='round-block';
       const title=document.createElement('h4');title.textContent=roundNames[ri];block.append(title);
-      round.forEach((match,mi)=>{
+      for(let mi=0;mi<matchCount;mi++){
+        const match=actualRound[mi]||{a:'TBD',b:'TBD',winner:'',payouts:{},preview:true};
         if(!match.payouts||typeof match.payouts!=='object')match.payouts={};
-        const row=document.createElement('div');row.className='match-row';
+        const row=document.createElement('div');row.className='match-row'+(match.preview?' preview-match':'');
         const matchTitle=document.createElement('strong');matchTitle.textContent='Match '+(mi+1);row.append(matchTitle);
         [match.a,match.b].forEach((name,side)=>{
+          const isBye=name==='BYE';
           const player=tournamentSlotPlayer(name);
           const competitor=document.createElement('div');competitor.className='tournament-match-player';
           const pick=document.createElement('button');pick.type='button';pick.className='tool-btn'+(match.winner===name?' primary':'');
-          pick.textContent=tournamentSlotDisplay(name);
-          pick.disabled=!player;
-          pick.title=pick.disabled?'Waiting for this player to enter.':'Click to advance '+tournamentSlotDisplay(name);
-          pick.onclick=()=>setTournamentWinner(ri,mi,name);
+          pick.textContent=isBye?'BYE':(name==='TBD'?'Waiting for previous round':tournamentSlotDisplay(name));
+          pick.disabled=!!match.preview||isBye||!player;
+          pick.title=pick.disabled?'This matchup is waiting for earlier results.':'Click to advance '+tournamentSlotDisplay(name);
+          if(!match.preview&&!isBye&&player)pick.onclick=()=>setTournamentWinner(ri,mi,name);
           competitor.append(pick);
           const payoutLabel=document.createElement('label');payoutLabel.className='slot-field-label';payoutLabel.textContent='Game payout ($)';
-          const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter opening payout';payoutInput.value=player&&match.payouts[name]!=null?Number(match.payouts[name]).toFixed(2):'';payoutInput.disabled=!player;payoutInput.setAttribute('aria-label',roundNames[ri]+' Match '+(mi+1)+' '+name+' game payout');
-          payoutInput.onchange=()=>{match.payouts[name]=Math.max(0,Number(payoutInput.value||0));saveTourneyState();renderTourney();};
+          const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter opening payout';payoutInput.value=player&&match.payouts[name]!=null?Number(match.payouts[name]).toFixed(2):'';payoutInput.disabled=!!match.preview||!player;payoutInput.setAttribute('aria-label',roundNames[ri]+' Match '+(mi+1)+' '+name+' game payout');
+          if(!match.preview)payoutInput.onchange=()=>{match.payouts[name]=Math.max(0,Number(payoutInput.value||0));saveTourneyState();renderTourney();};
           payoutLabel.append(payoutInput);competitor.append(payoutLabel);row.append(competitor);
         });
-        if(match.winner){const win=document.createElement('span');win.className='tool-status';win.textContent='✓ '+match.winner+' advances';row.append(win);}
+        if(match.winner){const win=document.createElement('span');win.className='tool-status';win.textContent='✓ '+(match.winner==='BYE'?'Bye advances':match.winner)+' advances';row.append(win);}
         block.append(row);
-      });
-      const roundPayouts=round.flatMap((match,mi)=>[match.a,match.b].map(name=>({name,match:mi+1,payout:Number(match.payouts?.[name]||0),player:tournamentSlotPlayer(name)}))).filter(item=>item.player&&item.payout>0).sort((a,b)=>b.payout-a.payout);
+      }
+      const roundPayouts=actualRound.flatMap((match,mi)=>[match.a,match.b].map(name=>({name,match:mi+1,payout:Number(match.payouts?.[name]||0),player:tournamentSlotPlayer(name)}))).filter(item=>item.player&&item.payout>0).sort((a,b)=>b.payout-a.payout);
       const high=document.createElement('p');high.className='tool-status round-high-payout';
       high.textContent=roundPayouts.length?'🏆 Highest game payout this round: '+tournamentPlayerGame(roundPayouts[0].player)+' — @'+tournamentPlayerLabel(roundPayouts[0].player)+' · $'+roundPayouts[0].payout.toFixed(2)+' (Match '+roundPayouts[0].match+')':'Highest game payout this round: Add payouts after opening the games.';
-      block.append(high);
+      block.append(high);$('bracketView').append(block);
     });
   }
   renderTournamentWinners();
@@ -1080,6 +1087,7 @@ function setTournamentWinner(ri,mi,name){
     const winners=round.map(m=>m.winner),next=[];
     for(let i=0;i<winners.length;i+=2){
       if(winners[i+1])next.push({a:winners[i],b:winners[i+1],winner:''});
+      else if(winners[i])next.push({a:winners[i],b:'BYE',winner:winners[i]});
     }
     if(next.length)tourneyState.rounds.push(next);
   }
