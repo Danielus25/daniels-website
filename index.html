@@ -349,8 +349,7 @@ body:has(#randomizer.active){
       <h3>👑 Organizer controls</h3>
       <div class="tool-actions">
         <button class="tool-btn" id="saveTourneyOrganizer">Save tournament settings</button>
-        <button class="tool-btn" id="closeTourneyEntries">Close entries</button>
-        <button class="tool-btn" id="openTourneyEntries">Open entries</button>
+        <button class="tool-btn primary" id="toggleTourneyEntries" aria-pressed="false">TOURNAMENT ENTRIES: OFF</button>
         <button class="tool-btn danger" id="clearTourney">Clear players / new tournament</button>
       </div>
       <p id="organizerStatus" class="tool-status" aria-live="polite">Organizer controls are protected. Sign in with an authorized Kick account to manage the website.</p>
@@ -927,6 +926,8 @@ function renderTourney(){
   $('duplicateToggle').textContent='DUP: '+(tourneyState.duplicateGames?'ON':'OFF');
   $('duplicateToggle').setAttribute('aria-pressed',String(!!tourneyState.duplicateGames));
   $('toggleGuesses').textContent='🧠 GUESSES: '+(tourneyState.guessesOn?'ON':'OFF');
+  $('toggleTourneyEntries').textContent='TOURNAMENT ENTRIES: '+(tourneyState.open?'ON':'OFF');
+  $('toggleTourneyEntries').setAttribute('aria-pressed',String(!!tourneyState.open));
   $('entryStatus').textContent=tourneyState.open?'OPEN':'CLOSED';
   $('playerCount').textContent=tourneyState.players.length+' / '+tourneyState.limit+' players';
   $('openSpots').textContent=Math.max(0,tourneyState.limit-tourneyState.players.length)+' open spots';
@@ -1076,8 +1077,28 @@ $('restorePlayers').onclick=()=>{
 $('removeSavedPlayers').onclick=()=>{
   if(!confirm('Remove the saved player list?'))return;tourneyState.savedPlayers=[];saveTourneyState();$('queueImportStatus').textContent='Saved players removed.';
 };
-$('openTourneyEntries').onclick=async()=>{tourneyState.open=true;saveTourneyState(false);renderTourney();$('queueImportStatus').textContent='Opening Tournament entries…';const saved=await publishTournamentConfig();if(!saved){tourneyState.open=false;saveTourneyState(false);renderTourney();$('queueImportStatus').textContent='Tournament was not opened on the server. Sign in as an authorized organizer and try again.';return;}$('queueImportStatus').textContent='Tournament entries are OPEN and synced. REG/SUPER games will now be added to the bracket.';await syncTournamentSlotEntries();};
-$('closeTourneyEntries').onclick=()=>{tourneyState.open=false;saveTourneyState();renderTourney();};
+$('toggleTourneyEntries').onclick=async()=>{
+  const previousState=!!tourneyState.open;
+  const nextState=!previousState;
+  if(!window.kickDashboardAuthorized||!kickSession){
+    $('organizerStatus').textContent='Sign in with Daniel or Jessica’s authorized Kick account to change Tournament entries.';
+    return;
+  }
+  tourneyState.open=nextState;
+  saveTourneyState(false);
+  renderTourney();
+  $('queueImportStatus').textContent=nextState?'Opening Tournament entries…':'Closing Tournament entries…';
+  const saved=await publishTournamentConfig();
+  if(!saved){
+    tourneyState.open=previousState;
+    saveTourneyState(false);
+    renderTourney();
+    $('queueImportStatus').textContent='Could not change Tournament entry status. The previous ON/OFF state has been restored.';
+    return;
+  }
+  $('queueImportStatus').textContent=nextState?'Tournament entries are ON and synced. REG/SUPER games will now be added to the bracket.':'Tournament entries are OFF and synced. New Tournament entries are closed.';
+  if(nextState) await syncTournamentSlotEntries();
+};
 $('shufflePlayers').onclick=()=>{
   if(tourneyState.players.length<2){alert('Add at least two players first.');return;}
   if(tourneyState.rounds.length&&!confirm('Replace the current bracket?'))return;
