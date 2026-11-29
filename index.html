@@ -391,20 +391,15 @@ body:has(#randomizer.active){
   <section class="page" id="predictions" role="tabpanel">
     <div class="heading"><h2>BRACKET PREDICTIONS</h2><p>Can chat call the whole tournament?</p></div>
     <div class="panel">
-      <span class="pill">LOCAL PICK'EM PREVIEW</span>
       <h3>Make your tournament picks</h3>
-      <p class="muted">Enter a viewer name, predict each matchup, and submit once. Picks lock after submission. Each correct completed game earns 1 point.</p>
-      <div class="tool-grid">
-        <label class="tool-field">Viewer / Kick username<input id="predictionViewer" maxlength="30" placeholder="Your Kick username"></label>
-        <div class="tool-field tool-bottom"><button class="tool-btn primary" id="startPicks">Start predictions</button></div>
-      </div>
+      <p class="muted">Sign in with Kick, predict every matchup, and save one bracket per account. Each correct completed game earns 1 point. You can update your picks until guesses close or the tournament starts.</p>
+      <p id="predictionAccountStatus" class="tool-status" aria-live="polite">Checking your Kick sign-in…</p>
       <p id="predictionStatus" class="tool-status" aria-live="polite">Waiting for a tournament bracket.</p>
       <div id="predictionEditor" class="bracket-view"></div>
-      <div class="tool-actions"><button class="tool-btn primary" id="submitPicks" disabled>Lock in my picks</button></div>
+      <div class="tool-actions"><button class="tool-btn primary" id="submitPicks" disabled>SAVE MY BRACKET GUESSES</button><button class="tool-btn danger" id="clearAllPicks">🗑️ CLEAR ALL GUESSES</button></div>
       <div class="tool-divider"></div>
       <h3>Prediction standings</h3>
       <div id="predictionStandings" class="tool-list"><p class="muted">No predictions submitted yet.</p></div>
-      <p class="tool-note">Preview limitation: entries and points are saved only in this browser. This is not yet tied to Kick accounts or shared across viewers. Points update as tournament results are recorded.</p>
     </div>
   </section>
 
@@ -918,7 +913,7 @@ kickSignInButton?.addEventListener('click',async(event)=>{
   // A stale or unverified token must never trap the button in a fake signed-in state.
   window.location.assign(KICK_AUTH_URL+'/login');
 });
-function saveTourneyState(sync=true){try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot();}
+function saveTourneyState(sync=true){try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot(); if(typeof window.queuePredictionBracketSync==='function')window.queuePredictionBracketSync();}
 function tournamentPlayerLabel(p){return typeof p==='string'?p:(p.name||'Player');}
 function tournamentPlayerGame(p){return typeof p==='string'?'':(p.game||'');}
 function tournamentPlayerBuyIn(p){return typeof p==='string'?0:Number(p.buyIn||0);}
@@ -1083,7 +1078,7 @@ function renderTourney(){
             const type=document.createElement('span');type.textContent='TYPE: '+String((player&&typeof player==='object'&&(player.slotType||player.slot_type))||'MANUAL').toUpperCase();
             gameDetails.append(game,type);competitor.append(gameDetails);
 
-            if(ri===0){
+            if(true){
               const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT BUY-IN';
               const buyInEditor=document.createElement('div');buyInEditor.className='tournament-inline-editor';buyInEditor.hidden=true;
               const buyInLabel=document.createElement('label');buyInLabel.className='slot-field-label';buyInLabel.textContent='Buy-in ($)';
@@ -1299,7 +1294,7 @@ $('printBracket').onclick=()=>window.print();
 $('saveBracket').onclick=()=>{tourneyState.savedPlayers=JSON.parse(JSON.stringify(tourneyState.players));saveTourneyState();$('organizerStatus').textContent='Tournament bracket saved in this browser.';};
 $('removeBracketPlayers').onclick=()=>{if(!confirm('Remove all current bracket players?'))return;tourneyState.players=[];tourneyState.rounds=[];tourneyState.results=[];saveTourneyState();renderTourney();};
 $('removeBracketPlayersSecondary').onclick=()=>$('removeBracketPlayers').click();
-$('clearWinners').onclick=()=>{if(!confirm('Clear all saved tournament winners?'))return;tourneyState.results=[];tourneyState.rounds=tourneyState.rounds.map(r=>r.map(m=>({...m,winner:''}))).slice(0,1);saveTourneyState();renderTourney();};
+$('clearWinners').onclick=()=>{if(!confirm('Clear all saved tournament winners and payouts? Player names and bracket positions will stay in place.'))return;tourneyState.results=[];tourneyState.activeMatch=null;tourneyState.rounds=tourneyState.rounds.map(r=>r.map(m=>({...m,winner:'',payouts:{}})));saveTourneyState();renderTourney();};
 $('newTournament').onclick=()=>$('clearTourney').click();
 $('clearTourney').onclick=async()=>{
   if(!confirm('Clear players and start a new tournament?'))return;
@@ -1308,93 +1303,7 @@ $('clearTourney').onclick=async()=>{
 };
 renderTourney();
 
-const predictionStoreKey='danielus25_predictions_preview_v1';
-let predictionEntries=[];
-let predictionDraft=null;
-try{const saved=JSON.parse(localStorage.getItem(predictionStoreKey)||'[]');if(Array.isArray(saved))predictionEntries=saved;}catch(e){}
-function savePredictions(){try{localStorage.setItem(predictionStoreKey,JSON.stringify(predictionEntries));}catch(e){}}
-function actualTournamentName(){return tourneyState.name||'Current tournament';}
-function rebuildDraftFromSelections(){
-  if(!tourneyState.rounds.length||!tourneyState.rounds[0].length)return null;
-  const rounds=[tourneyState.rounds[0].map(m=>({a:m.a,b:m.b,winner:''}))];
-  if(predictionDraft&&predictionDraft.rounds){
-    predictionDraft.rounds[0]?.forEach((m,i)=>{if(rounds[0][i]&&[rounds[0][i].a,rounds[0][i].b].includes(m.winner))rounds[0][i].winner=m.winner;});
-  }
-  while(rounds[rounds.length-1].length>1){
-    const prev=rounds[rounds.length-1];
-    if(!prev.every(m=>m.winner))break;
-    const winners=prev.map(m=>m.winner), next=[];
-    for(let i=0;i<winners.length;i+=2){
-      if(winners[i+1])next.push({a:winners[i],b:winners[i+1],winner:''});
-    }
-    const oldRound=predictionDraft?.rounds?.[rounds.length];
-    oldRound?.forEach((m,i)=>{if(next[i]&&[next[i].a,next[i].b].includes(m.winner))next[i].winner=m.winner;});
-    rounds.push(next);
-  }
-  return rounds;
-}
-function predictionScore(entry){
-  let points=0;
-  entry.rounds.forEach((round,ri)=>{
-    const actual=tourneyState.rounds[ri]||[];
-    round.forEach((m,mi)=>{if(m.winner&&actual[mi]?.winner&&m.winner===actual[mi].winner)points++;});
-  });
-  return points;
-}
-function renderPredictions(){
-  const standings=$('predictionStandings');if(!standings)return;
-  standings.innerHTML='';
-  if(!predictionEntries.length)standings.innerHTML='<p class="muted">No predictions submitted yet.</p>';
-  [...predictionEntries].sort((a,b)=>predictionScore(b)-predictionScore(a)).forEach((entry,i)=>{
-    const row=document.createElement('div');row.className='player-row';
-    const name=document.createElement('strong');name.textContent=(i+1)+'. '+entry.viewer;
-    const score=document.createElement('span');score.className='tool-status';score.textContent=predictionScore(entry)+' points';
-    row.append(name,score);standings.append(row);
-  });
-  const editor=$('predictionEditor');editor.innerHTML='';
-  if(!tourneyState.rounds.length||!tourneyState.rounds[0].length){
-    $('predictionStatus').textContent='Create a tournament bracket first to open predictions.';
-    $('submitPicks').disabled=true;return;
-  }
-  if(!predictionDraft){
-    $('predictionStatus').textContent=actualTournamentName()+': enter your username and select Start predictions.';
-    $('submitPicks').disabled=true;return;
-  }
-  $('predictionStatus').textContent='Choose a winner in every matchup, then lock in your picks.';
-  predictionDraft.rounds.forEach((round,ri)=>{
-    const block=document.createElement('div');block.className='round-block';
-    const title=document.createElement('h4');title.textContent=ri===predictionDraft.rounds.length-1&&round.length===1?'PREDICT THE CHAMPION':'PREDICTION ROUND '+(ri+1);block.append(title);
-    round.forEach((match,mi)=>{
-      const row=document.createElement('div');row.className='match-row';
-      const label=document.createElement('strong');label.textContent=match.a+' vs '+match.b;row.append(label);
-      const select=document.createElement('select');const empty=document.createElement('option');empty.value='';empty.textContent='Choose predicted winner…';select.append(empty);
-      [match.a,match.b].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;select.append(o);});
-      select.value=match.winner||'';
-      select.onchange=()=>{match.winner=select.value;const name=$('predictionViewer').value.trim().replace(/^@/,'');predictionDraft={viewer:name,rounds:predictionDraft.rounds};predictionDraft.rounds=rebuildDraftFromSelections();renderPredictions();};
-      row.append(select);
-      block.append(row);
-    });
-    editor.append(block);
-  });
-  const complete=predictionDraft.rounds.length>0&&predictionDraft.rounds[predictionDraft.rounds.length-1].length===1&&predictionDraft.rounds.every(r=>r.every(m=>m.winner));
-  $('submitPicks').disabled=!complete;
-}
-$('startPicks').onclick=()=>{
-  const viewer=$('predictionViewer').value.trim().replace(/^@/,'');
-  if(!viewer){alert('Enter your viewer name first.');return;}
-  if(!tourneyState.rounds.length||!tourneyState.rounds[0].length){alert('Create a tournament bracket first.');return;}
-  if(predictionEntries.some(e=>e.viewer.toLowerCase()===viewer.toLowerCase())){alert('This name already submitted predictions in this browser.');return;}
-  predictionDraft={viewer,rounds:[]};predictionDraft.rounds=rebuildDraftFromSelections();renderPredictions();
-};
-$('submitPicks').onclick=()=>{
-  if(!predictionDraft)return;
-  const viewer=predictionDraft.viewer;
-  if(predictionEntries.some(e=>e.viewer.toLowerCase()===viewer.toLowerCase())){alert('This name already submitted predictions.');return;}
-  predictionEntries.push({viewer,rounds:predictionDraft.rounds.map(r=>r.map(m=>({...m}))),tournament:actualTournamentName()});
-  savePredictions();predictionDraft=null;$('predictionViewer').value='';renderPredictions();
-  $('predictionStatus').textContent='Picks locked! Your entry cannot be changed in this preview.';
-};
-renderPredictions();
+// Shared Kick-authenticated predictions are loaded by tournament-predictions.js.
 
 
 const bonusStoreKey='danielus25_bonus_hunt_preview_v2';
@@ -2210,5 +2119,6 @@ window.addEventListener('hashchange',()=>{
   },true);
 })();
 </script>
+<script src="./tournament-predictions.js"></script>
 </body>
 </html>
