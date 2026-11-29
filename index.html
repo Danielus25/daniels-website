@@ -657,12 +657,11 @@ window.addEventListener('pageshow', function(){
     if(!document.getElementById(requested)?.classList.contains('page')) requested=localStorage.getItem('danielus25_active_tab')||'home';
     activatePage(requested);
   });
-  var initial=location.hash.slice(1);
-  if(!initial.includes('kick_session=') && document.getElementById(initial)?.classList.contains('page')) {
-    // Keep the page named in the URL.
-  } else {
-    try{initial=localStorage.getItem('danielus25_active_tab')||'home';}catch(e){initial='home';}
-  }
+  // Start new visitors on Home; returning visitors resume their last saved section.
+  var initial='home';
+  try{initial=localStorage.getItem('danielus25_active_tab')||'home';}catch(e){initial='home';}
+  if(initial==='dashboard' && window.kickDashboardAuthorized!==true) initial='home';
+  if(!document.getElementById(initial)?.classList.contains('page')) initial='home';
   activatePage(initial);
 })();
 </script>
@@ -1837,9 +1836,10 @@ renderCozies();
 
 let savedTab='home';
 try{
-  const hashTab=location.hash.slice(1);
-  savedTab=pages.some(p=>p.id===hashTab)?hashTab:(localStorage.getItem('danielus25_active_tab')||'home');
+  savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
+if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
@@ -2649,9 +2649,10 @@ renderCozies();
 
 let savedTab='home';
 try{
-  const hashTab=location.hash.slice(1);
-  savedTab=pages.some(p=>p.id===hashTab)?hashTab:(localStorage.getItem('danielus25_active_tab')||'home');
+  savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
+if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
@@ -3461,9 +3462,10 @@ renderCozies();
 
 let savedTab='home';
 try{
-  const hashTab=location.hash.slice(1);
-  savedTab=pages.some(p=>p.id===hashTab)?hashTab:(localStorage.getItem('danielus25_active_tab')||'home');
+  savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
+if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
@@ -4378,9 +4380,10 @@ renderCozies();
 
 let savedTab='home';
 try{
-  const hashTab=location.hash.slice(1);
-  savedTab=pages.some(p=>p.id===hashTab)?hashTab:(localStorage.getItem('danielus25_active_tab')||'home');
+  savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
+if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
@@ -5190,9 +5193,10 @@ renderCozies();
 
 let savedTab='home';
 try{
-  const hashTab=location.hash.slice(1);
-  savedTab=pages.some(p=>p.id===hashTab)?hashTab:(localStorage.getItem('danielus25_active_tab')||'home');
+  savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
+if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
@@ -6002,9 +6006,10 @@ renderCozies();
 
 let savedTab='home';
 try{
-  const hashTab=location.hash.slice(1);
-  savedTab=pages.some(p=>p.id===hashTab)?hashTab:(localStorage.getItem('danielus25_active_tab')||'home');
+  savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
+if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
