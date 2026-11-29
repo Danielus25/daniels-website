@@ -613,7 +613,12 @@ body:has(#randomizer.active){
 
   <section class="page" id="obs" role="tabpanel">
     <div class="heading"><h2>OBS STREAM TOOLS</h2><p>Browser-source displays for the stream.</p></div><p class="muted"><a href="#" data-go="dashboard">← Back to Dashboard</a></p>
-    <div class="panel"><span class="pill">STREAM OVERLAYS</span><h3>OBS tools</h3><p>Choose a tool below to open its controls. These links take you to the matching page on Daniel's site.</p><div class="feature-list"><button class="feature obs-feature" type="button" onclick="showPage('tournaments')"><b>🏆 Tournament</b><small>Open bracket controls and match progress.</small><span class="visit">OPEN TOURNAMENT →</span></button><button class="feature obs-feature" type="button" onclick="showPage('bonus')"><b>💰 Bonus Hunt</b><small>Open hunt totals, bonuses, and payout controls.</small><span class="visit">OPEN BONUS HUNT →</span></button><button class="feature obs-feature" type="button" onclick="showPage('cozies')"><b>🎮 Cozies</b><small>Open Cozies queue and payout controls.</small><span class="visit">OPEN COZIES →</span></button><button class="feature obs-feature" type="button" onclick="showPage('giveaways')"><b>🎁 Giveaway</b><small>Open giveaway settings, entries, and winners.</small><span class="visit">OPEN GIVEAWAY →</span></button></div><p class="tool-note">The control links are active. Dedicated OBS browser-source overlays still need to be connected to Daniel's live data before they can display synchronized stream information.</p></div>
+    <div class="panel"><span class="pill">STREAM OVERLAYS</span><h3>OBS browser sources</h3><p>Open the clean display, then copy its URL into an OBS Browser Source. Each display refreshes from Daniel's live website data.</p><div class="feature-list">
+      <button class="feature obs-feature" type="button" onclick="window.open('./obs/tournament.html','_blank','noopener')"><b>🏆 Tournament</b><small>Live bracket, players, matches, and winners.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
+      <button class="feature obs-feature" type="button" onclick="window.open('./obs/bonus-hunt.html','_blank','noopener')"><b>💰 Bonus Hunt</b><small>Current hunt, bonuses, payouts, and queue.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
+      <button class="feature obs-feature" type="button" onclick="window.open('./obs/cozies.html','_blank','noopener')"><b>🎮 Cozies</b><small>Cozies queue, bonus list, and payouts.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
+      <button class="feature obs-feature" type="button" onclick="window.open('./obs/giveaway.html','_blank','noopener')"><b>🎁 Giveaway</b><small>Live entries, status, and winner display.</small><span class="visit">OPEN OBS DISPLAY →</span></button>
+    </div><p class="tool-note">OBS sources use Daniel's own Supabase project and are separate from the manager controls.</p></div>
   </section>
 
   <div class="notice"><strong>18+ only.</strong> Gambling involves risk. Set limits, never chase losses, and only participate where legal.</div>
@@ -913,7 +918,7 @@ kickSignInButton?.addEventListener('click',async(event)=>{
   // A stale or unverified token must never trap the button in a fake signed-in state.
   window.location.assign(KICK_AUTH_URL+'/login');
 });
-function saveTourneyState(sync=true){try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig();}
+function saveTourneyState(sync=true){try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot();}
 function tournamentPlayerLabel(p){return typeof p==='string'?p:(p.name||'Player');}
 function tournamentPlayerGame(p){return typeof p==='string'?'':(p.game||'');}
 function tournamentPlayerBuyIn(p){return typeof p==='string'?0:Number(p.buyIn||0);}
@@ -1383,7 +1388,7 @@ const bonusStoreKey='danielus25_bonus_hunt_preview_v2';
 let bonusState={hunt:null,entries:[],past:[],duplicateCalls:false,queueOn:false,callLimit:1,queue:[]};
 let bonusQueueItemToRemove=null;
 try{const saved=JSON.parse(localStorage.getItem(bonusStoreKey)||'null');if(saved&&typeof saved==='object')bonusState={...bonusState,...saved};}catch(e){}
-function saveBonusState(){try{localStorage.setItem(bonusStoreKey,JSON.stringify(bonusState));}catch(e){}}
+function saveBonusState(){try{localStorage.setItem(bonusStoreKey,JSON.stringify(bonusState));}catch(e){} publishObsSnapshot();}
 const BONUS_HUNT_API_URL='https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt';
 async function publishTournamentConfig(){
   if(!window.kickDashboardAuthorized||!kickSession){
@@ -1881,7 +1886,7 @@ try{
   if(!Array.isArray(giveaway.winners))giveaway.winners=[];
  }
 }catch(e){}
-function saveGiveaway(){try{localStorage.setItem(giveawayStoreKey,JSON.stringify(giveaway));}catch(e){}}
+function saveGiveaway(){try{localStorage.setItem(giveawayStoreKey,JSON.stringify(giveaway));}catch(e){} publishObsSnapshot();}
 function renderGiveaway(){
  $('giveawayKeyword').value=giveaway.keyword;
  $('giveawayActivityTimer').value=String(giveaway.activityTimer||0);
@@ -1956,7 +1961,7 @@ renderGiveaway();
 const cozyQueueStoreKey='danielus25_cozies_queue_preview_v1';
 let cozyQueueState={queueOn:false,queue:[]};
 try{const saved=JSON.parse(localStorage.getItem(cozyQueueStoreKey)||'null');if(saved&&typeof saved==='object')cozyQueueState={...cozyQueueState,...saved};}catch(e){}
-function saveCozyQueueState(){try{localStorage.setItem(cozyQueueStoreKey,JSON.stringify(cozyQueueState));}catch(e){}}
+function saveCozyQueueState(){try{localStorage.setItem(cozyQueueStoreKey,JSON.stringify(cozyQueueState));}catch(e){} publishObsSnapshot();}
 function renderCozyQueue(){
  $('cozyQueueToggle').textContent='COZIES !SLOT: '+(cozyQueueState.queueOn?'ON':'OFF');
  $('cozyQueueStatus').textContent=cozyQueueState.queueOn?'Cozies calls are ON. New !slot requests go to this queue.':'Cozies calls are OFF.';
@@ -1974,9 +1979,30 @@ function renderCozyQueue(){
 const cozyBonusStoreKey='danielus25_cozies_tracker_v1';
 let cozyBonusState={startingBalance:0,entries:[],duplicateCalls:false,callLimit:1};
 try{const saved=JSON.parse(localStorage.getItem(cozyBonusStoreKey)||'null');if(saved&&typeof saved==='object')cozyBonusState={...cozyBonusState,...saved};}catch(e){}
-function saveCozyBonusState(){try{localStorage.setItem(cozyBonusStoreKey,JSON.stringify(cozyBonusState));}catch(e){}}
+function saveCozyBonusState(){try{localStorage.setItem(cozyBonusStoreKey,JSON.stringify(cozyBonusState));}catch(e){} publishObsSnapshot();}
 function cozyPayoutTotal(){return cozyBonusState.entries.reduce((n,b)=>n+Number(b.payout||0),0);}
 function cozyMultiplier(b){const cost=Number(b.spinCost||0);return cost>0?Number(b.payout||0)/cost:0;}
+// Publish manager state to Daniel's project so OBS browser sources can read it.
+let obsPublishTimer=null,obsPublishBusy=false,obsPublishAgain=false;
+function publishObsSnapshot(){
+ if(obsPublishTimer)clearTimeout(obsPublishTimer);
+ obsPublishTimer=setTimeout(async()=>{
+  if(!kickSession||!window.kickDashboardAuthorized)return;
+  if(obsPublishBusy){obsPublishAgain=true;return;}
+  obsPublishBusy=true;
+  try{
+   const snapshot={
+    tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.players||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
+    bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn},
+    cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[]},
+    giveaway:{open:!!giveaway.open,keyword:giveaway.keyword||'',entries:giveaway.entries||[],winner:giveaway.winner||'',winners:giveaway.winners||[]}
+   };
+   const response=await fetch(BONUS_HUNT_API_URL+'/obs-snapshot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify(snapshot)});
+   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'OBS sync failed');}
+  }catch(error){console.warn('OBS snapshot sync:',error.message);}
+  finally{obsPublishBusy=false;if(obsPublishAgain){obsPublishAgain=false;publishObsSnapshot();}}
+ },350);
+}
 function renderCozies(){
  $('cozyStartingBalanceDisplay').textContent=bonusMoney(cozyBonusState.startingBalance);
  $('cozyBonusCount').textContent=String(cozyBonusState.entries.length);
