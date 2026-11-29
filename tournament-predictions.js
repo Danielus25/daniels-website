@@ -241,6 +241,7 @@
       if (!response.ok) throw new Error(data.error || 'Could not load bracket guesses.');
 
       settings = { enabled: data.enabled !== false, locked: !!data.locked };
+      tourneyState.guessesOn = settings.enabled;
       sharedBracket = data.bracket || null;
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
@@ -365,19 +366,13 @@
     if (summary) summary.textContent = 'No unplayed matches remain.';
   };
 
-  const reset = document.getElementById('clearTourney');
-  if (reset) {
-    const previousReset = reset.onclick;
-    reset.onclick = async (...args) => {
-      if (typeof previousReset === 'function') await previousReset.apply(reset, args);
-      if (window.kickDashboardAuthorized && kickSession) {
-        await setPredictionSettings({ enabled: true, locked: false });
-        await publishBracket(true);
-        draft = null;
-        await loadPredictions();
-      }
-    };
-  }
+  window.resetTournamentPredictions = async () => {
+    if (!window.kickDashboardAuthorized || !kickSession) return;
+    await setPredictionSettings({ enabled: true, locked: false });
+    await publishBracket(true);
+    draft = null;
+    await loadPredictions();
+  };
 
   // Keep the shared bracket current when a match winner is selected manually.
   if (typeof window.setTournamentWinner === 'function') {
