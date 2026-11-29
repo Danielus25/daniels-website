@@ -59,7 +59,17 @@ header{position:sticky;top:0;z-index:1000;background:#070b14ed;backdrop-filter:b
 .kick-activity-content{padding:0 20px 18px;border-top:1px solid rgba(255,255,255,.1)}
 @media(max-width:540px){.kick-activity-summary{align-items:flex-start;flex-direction:column}.kick-activity-content{padding:0 14px 14px}}
 .tool-bottom{justify-content:end}
-.tournament-player-slot{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(100px,.7fr) minmax(140px,.9fr) auto auto;align-items:center;gap:10px;padding:12px;border:1px solid #29445e;background:#0a1422;border-radius:12px}.tournament-player-slot .slot-title{grid-column:1/-1;font-weight:900;color:#e6f2ff}.tournament-player-slot .slot-details{color:#aabbd0;font-size:.85rem}.tournament-player-slot .slot-field-label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#aabbd0;font-size:.82rem;font-weight:700}.tournament-player-slot input{width:100%;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}.tournament-player-slot button{border:0;background:transparent;color:#ffad8b;font-weight:900;cursor:pointer}.tournament-player-slot button:disabled{opacity:.35;cursor:not-allowed}@media(max-width:700px){.tournament-player-slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tournament-player-slot .slot-title,.tournament-player-slot .slot-details{grid-column:1/-1}.tournament-player-slot label{min-width:0}.tournament-player-slot button{justify-self:start}}.tournament-panel{max-width:980px}.tournament-match-player{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.tournament-match-player .tool-btn{text-align:left;white-space:normal;min-height:48px}.tournament-match-player input{width:100%;max-width:220px;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}.round-high-payout{margin:10px 0 2px;padding:10px 12px;border:1px solid #315674;border-radius:10px;background:#0a1422}.tournament-panel .player-row{flex-wrap:wrap}.tournament-panel .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tournament-panel input{min-width:0}@media(max-width:540px){.tournament-panel .tool-grid{grid-template-columns:1fr}}
+.tournament-player-slot{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(100px,.7fr) minmax(140px,.9fr) auto auto;align-items:center;gap:10px;padding:12px;border:1px solid #29445e;background:#0a1422;border-radius:12px}.tournament-player-slot .slot-title{grid-column:1/-1;font-weight:900;color:#e6f2ff}.tournament-player-slot .slot-details{color:#aabbd0;font-size:.85rem}.tournament-player-slot .slot-field-label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#aabbd0;font-size:.82rem;font-weight:700}.tournament-player-slot input{width:100%;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}.tournament-player-slot button{border:0;background:transparent;color:#ffad8b;font-weight:900;cursor:pointer}.tournament-player-slot button:disabled{opacity:.35;cursor:not-allowed}@media(max-width:700px){.tournament-player-slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tournament-player-slot .slot-title,.tournament-player-slot .slot-details{grid-column:1/-1}.tournament-player-slot label{min-width:0}.tournament-player-slot button{justify-self:start}}.tournament-panel{max-width:980px}.tournament-match-player{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.tournament-match-player .tool-btn{text-align:left;white-space:normal;min-height:48px}.tournament-match-player input{width:100%;max-width:220px;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}
+.tournament-player-game-details{display:flex;flex-direction:column;gap:4px;width:100%;padding:8px 9px;border:1px solid #315674;border-radius:9px;background:#0a1422;color:#dcecff;font-size:.82rem;overflow-wrap:anywhere}
+.tournament-player-game-details strong{color:#8ed7ff;font-size:.9rem}
+.tournament-player-game-details span{color:#aabbd0;font-size:.7rem;font-weight:900;letter-spacing:.06em}
+.tournament-match-player .slot-field-label{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;color:#aabbd0;font-size:.78rem;font-weight:800}
+.tournament-match-player .slot-field-label input{width:100%;max-width:none;box-sizing:border-box}
+.tournament-inline-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;width:100%;padding:9px;border:1px solid #315674;border-radius:10px;background:#0a1422}
+.tournament-inline-editor[hidden]{display:none!important}
+.tournament-inline-editor .slot-field-label{min-width:0}
+.tournament-inline-editor .tool-btn{white-space:nowrap}
+.round-high-payout{margin:10px 0 2px;padding:10px 12px;border:1px solid #315674;border-radius:10px;background:#0a1422}.tournament-panel .player-row{flex-wrap:wrap}.tournament-panel .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tournament-panel input{min-width:0}@media(max-width:540px){.tournament-panel .tool-grid{grid-template-columns:1fr}}
 @media(max-width:540px){.tool-grid{grid-template-columns:1fr}.tool-bottom{justify-content:start}.match-row{align-items:flex-start;flex-direction:column}}
 
 .bonus-panel{max-width:1000px;margin:16px auto;padding:22px;background:linear-gradient(145deg,#14243a,#0c1422);border:1px solid #315674;border-radius:18px}
@@ -1062,41 +1072,44 @@ function renderTourney(){
           if(!match.preview&&!isBye&&player)pick.onclick=()=>setTournamentWinner(ri,mi,name);
           competitor.append(pick);
           if(player&&!match.preview){
-            const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT BUY-IN';
-            const buyInEditor=document.createElement('div');buyInEditor.className='slot-field-group';buyInEditor.style.display='none';
-            const buyInLabel=document.createElement('label');buyInLabel.className='slot-field-label';buyInLabel.textContent='Buy-in ($)';
-            const buyInInput=document.createElement('input');buyInInput.type='number';buyInInput.min='0';buyInInput.step='0.01';buyInInput.placeholder='Enter buy-in';buyInInput.value=tournamentPlayerBuyIn(player).toFixed(2);buyInInput.setAttribute('aria-label','Buy-in for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
-            buyInLabel.append(buyInInput);
-            const saveBuyIn=document.createElement('button');saveBuyIn.type='button';saveBuyIn.className='tool-btn primary';saveBuyIn.textContent='SAVE BUY-IN';
-            saveBuyIn.onclick=()=>{
-              const current=tournamentSlotPlayer(name);if(!current)return;
-              const raw=buyInInput.value.trim(),value=Number(raw);
-              if(raw===''||!Number.isFinite(value)||value<0){alert('Enter a valid buy-in amount.');return;}
-              if(typeof current==='string'){
-                const playerIndex=Number(String(name).match(/^Player (\\d+)$/)[1])-1;
-                tourneyState.players[playerIndex]={name:tournamentPlayerLabel(current),game:tournamentPlayerGame(current),buyIn:value,payout:0};
-              }else current.buyIn=value;
-              saveTourneyState();renderTourney();
-            };
-            buyInEditor.append(buyInLabel,saveBuyIn);
-            edit.onclick=()=>{
-              const opening=buyInEditor.style.display==='none';
-              buyInEditor.style.display=opening?'block':'none';
-              edit.textContent=opening?'CANCEL':'EDIT BUY-IN';
-              if(opening){buyInInput.value=tournamentPlayerBuyIn(tournamentSlotPlayer(name)).toFixed(2);buyInInput.focus();}
-            };
-            competitor.append(edit,buyInEditor);
+            const gameDetails=document.createElement('div');gameDetails.className='tournament-player-game-details';
+            const game=document.createElement('strong');game.textContent=tournamentPlayerGame(player)||'Game not set';
+            const type=document.createElement('span');type.textContent='TYPE: '+String((player&&typeof player==='object'&&(player.slotType||player.slot_type))||'MANUAL').toUpperCase();
+            gameDetails.append(game,type);competitor.append(gameDetails);
+
+            if(ri===0){
+              const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT BUY-IN';
+              const buyInEditor=document.createElement('div');buyInEditor.className='tournament-inline-editor';buyInEditor.hidden=true;
+              const buyInLabel=document.createElement('label');buyInLabel.className='slot-field-label';buyInLabel.textContent='Buy-in ($)';
+              const buyInInput=document.createElement('input');buyInInput.type='number';buyInInput.min='0';buyInInput.step='0.01';buyInInput.placeholder='Enter buy-in';buyInInput.value=tournamentPlayerBuyIn(player)>0?tournamentPlayerBuyIn(player).toFixed(2):'';buyInInput.setAttribute('aria-label','Buy-in for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
+              buyInLabel.append(buyInInput);
+              const saveBuyIn=document.createElement('button');saveBuyIn.type='button';saveBuyIn.className='tool-btn primary';saveBuyIn.textContent='SAVE BUY-IN';
+              saveBuyIn.onclick=()=>{
+                const current=tournamentSlotPlayer(name);if(!current)return;
+                const raw=buyInInput.value.trim(),value=Number(raw);
+                if(raw===''||!Number.isFinite(value)||value<0){$('queueImportStatus').textContent='Enter a valid buy-in amount of $0 or more.';buyInInput.focus();return;}
+                if(typeof current==='string'){
+                  const playerIndex=Number(String(name).match(/^Player (\\d+)$/)[1])-1;
+                  tourneyState.players[playerIndex]={name:tournamentPlayerLabel(current),game:tournamentPlayerGame(current),buyIn:value,payout:0};
+                }else current.buyIn=value;
+                saveTourneyState();renderTourney();
+                $('queueImportStatus').textContent='Buy-in saved for @'+tournamentPlayerLabel(current)+'.';
+              };
+              buyInEditor.append(buyInLabel,saveBuyIn);
+              edit.onclick=()=>{
+                buyInEditor.hidden=!buyInEditor.hidden;
+                edit.textContent=buyInEditor.hidden?'EDIT BUY-IN':'CANCEL';
+                if(!buyInEditor.hidden){buyInInput.value=tournamentPlayerBuyIn(tournamentSlotPlayer(name))>0?tournamentPlayerBuyIn(tournamentSlotPlayer(name)).toFixed(2):'';buyInInput.focus();}
+              };
+              competitor.append(edit,buyInEditor);
+            }
+
+            const payouts=match.payouts&&typeof match.payouts==='object'?match.payouts:(match.payouts={});
             const payoutLabel=document.createElement('label');payoutLabel.className='slot-field-label';payoutLabel.textContent='Game payout ($)';
-            const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';payoutInput.value=tournamentPlayerPayout(player)>0?tournamentPlayerPayout(player).toFixed(2):'';payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
+            const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';payoutInput.value=payouts[side]??'';payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
             payoutLabel.append(payoutInput);competitor.append(payoutLabel);
             const savePayout=document.createElement('button');savePayout.type='button';savePayout.className='tool-btn primary';savePayout.textContent='SAVE PAYOUT';
-            savePayout.onclick=()=>{
-              const current=tournamentSlotPlayer(name);if(!current)return;
-              const value=Math.max(0,Number(payoutInput.value||0));
-              if(typeof current==='string')tourneyState.players[Number(String(name).match(/^Player (\\d+)$/)[1])-1]={name:current,game:'',buyIn:0,payout:value};
-              else current.payout=value;
-              saveTourneyState();renderTourney();
-            };
+            savePayout.onclick=()=>saveTournamentMatchPayout(ri,mi,side,payoutInput);
             competitor.append(savePayout);
           }
           row.append(competitor);
@@ -1108,6 +1121,30 @@ function renderTourney(){
     });
   }
   renderTournamentWinners();
+}
+function saveTournamentMatchPayout(ri,mi,side,input){
+  const match=tourneyState.rounds[ri]?.[mi];
+  if(!match||!match.a||!match.b)return;
+  const raw=String(input?.value??'').trim(),value=Number(raw);
+  if(raw===''||!Number.isFinite(value)||value<0){
+    $('queueImportStatus').textContent='Enter a valid game payout of $0 or more for this player.';
+    input?.focus();return;
+  }
+  if(!match.payouts||typeof match.payouts!=='object')match.payouts={};
+  match.payouts[side]=value.toFixed(2);
+  const slot=side==='a'?match.a:match.b;
+  const player=tournamentSlotPlayer(slot);
+  if(player&&typeof player==='object')player.payout=value;
+  const a=String(match.payouts.a??'').trim(),b=String(match.payouts.b??'').trim();
+  const bothSaved=a!==''&&b!==''&&[a,b].every(v=>Number.isFinite(Number(v))&&Number(v)>=0);
+  if(bothSaved&&Number(a)!==Number(b)){
+    const winner=Number(a)>Number(b)?match.a:match.b;
+    setTournamentWinner(ri,mi,winner);
+    $('queueImportStatus').textContent='Both game payouts are saved. The higher-paying player advances.';
+    return;
+  }
+  saveTourneyState();renderTourney();
+  $('queueImportStatus').textContent=bothSaved?'Both payouts saved. They are tied, so click the player who advances.':'This player’s payout is saved. Save the other player’s payout to finish the match.';
 }
 function setTournamentWinner(ri,mi,name){
   const match=tourneyState.rounds[ri]?.[mi];if(!match)return;
