@@ -267,7 +267,7 @@
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
       try { cachedUser = JSON.parse(localStorage.getItem('danielus25_kick_user') || 'null'); } catch {}
-      viewer = kickSession && (currentKickUser || cachedUser)
+      viewer = kickSession && data.signed_in && (currentKickUser || cachedUser)
         ? { id: (currentKickUser || cachedUser).user_id, name: (currentKickUser || cachedUser).name }
         : null;
 
