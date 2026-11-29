@@ -1062,22 +1062,30 @@ function renderTourney(){
           if(!match.preview&&!isBye&&player)pick.onclick=()=>setTournamentWinner(ri,mi,name);
           competitor.append(pick);
           if(player&&!match.preview){
-            const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT';
-            edit.onclick=()=>{
-              const current=tournamentSlotPlayer(name);
-              if(!current)return;
-              const currentBuyIn=tournamentPlayerBuyIn(current);
-              const nextBuyIn=prompt('Edit buy-in ($):',currentBuyIn.toFixed(2));
-              if(nextBuyIn===null)return;
-              const value=Number(nextBuyIn.trim());
-              if(nextBuyIn.trim()===''||!Number.isFinite(value)||value<0){alert('Enter a valid buy-in amount.');return;}
+            const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT BUY-IN';
+            const buyInEditor=document.createElement('div');buyInEditor.className='slot-field-group';buyInEditor.style.display='none';
+            const buyInLabel=document.createElement('label');buyInLabel.className='slot-field-label';buyInLabel.textContent='Buy-in ($)';
+            const buyInInput=document.createElement('input');buyInInput.type='number';buyInInput.min='0';buyInInput.step='0.01';buyInInput.placeholder='Enter buy-in';buyInInput.value=tournamentPlayerBuyIn(player).toFixed(2);buyInInput.setAttribute('aria-label','Buy-in for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
+            buyInLabel.append(buyInInput);
+            const saveBuyIn=document.createElement('button');saveBuyIn.type='button';saveBuyIn.className='tool-btn primary';saveBuyIn.textContent='SAVE BUY-IN';
+            saveBuyIn.onclick=()=>{
+              const current=tournamentSlotPlayer(name);if(!current)return;
+              const raw=buyInInput.value.trim(),value=Number(raw);
+              if(raw===''||!Number.isFinite(value)||value<0){alert('Enter a valid buy-in amount.');return;}
               if(typeof current==='string'){
                 const playerIndex=Number(String(name).match(/^Player (\\d+)$/)[1])-1;
                 tourneyState.players[playerIndex]={name:tournamentPlayerLabel(current),game:tournamentPlayerGame(current),buyIn:value,payout:0};
               }else current.buyIn=value;
               saveTourneyState();renderTourney();
             };
-            competitor.append(edit);
+            buyInEditor.append(buyInLabel,saveBuyIn);
+            edit.onclick=()=>{
+              const opening=buyInEditor.style.display==='none';
+              buyInEditor.style.display=opening?'block':'none';
+              edit.textContent=opening?'CANCEL':'EDIT BUY-IN';
+              if(opening){buyInInput.value=tournamentPlayerBuyIn(tournamentSlotPlayer(name)).toFixed(2);buyInInput.focus();}
+            };
+            competitor.append(edit,buyInEditor);
             const payoutLabel=document.createElement('label');payoutLabel.className='slot-field-label';payoutLabel.textContent='Game payout ($)';
             const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';payoutInput.value=tournamentPlayerPayout(player)>0?tournamentPlayerPayout(player).toFixed(2):'';payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
             payoutLabel.append(payoutInput);competitor.append(payoutLabel);
