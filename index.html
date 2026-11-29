@@ -963,6 +963,17 @@ function renderTourney(){
     const buyInput=document.createElement('input');buyInput.type='number';buyInput.min='0';buyInput.step='0.01';buyInput.placeholder='Enter amount';buyInput.value=tournamentPlayerBuyIn(p)>0?tournamentPlayerBuyIn(p):'';
     buyInput.onchange=()=>{if(typeof p==='string')tourneyState.players[index]={name:p,game:gameInput.value,buyIn:Number(buyInput.value||0)};else p.buyIn=Math.max(0,Number(buyInput.value||0));saveTourneyState();renderTourney();};
     buyLabel.append(buyInput);row.append(buyLabel);
+    const add=document.createElement('button');add.type='button';add.className='tool-btn primary';add.textContent='ADD';
+    add.title='Add the current player list to the tournament bracket';
+    add.onclick=()=>{
+      if(tourneyState.rounds.length&&!confirm('Rebuild the bracket using the current player list? This will reset match progress.'))return;
+      tourneyState.rounds=[buildTournamentFirstRound()];
+      tourneyState.results=[];
+      tourneyState.activeMatch=null;
+      saveTourneyState();renderTourney();
+      $('queueImportStatus').textContent='Player '+(index+1)+' is included in the Tournament bracket.';
+    };
+    row.append(add);
     const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';
     remove.onclick=()=>{if(p&&typeof p==='object'&&p.entryId){if(!Array.isArray(tourneyState.removedSlotEntryIds))tourneyState.removedSlotEntryIds=[];const id=String(p.entryId);if(!tourneyState.removedSlotEntryIds.includes(id))tourneyState.removedSlotEntryIds.push(id);}tourneyState.players.splice(index,1);if(Array.isArray(tourneyState.slotBuyIns))tourneyState.slotBuyIns.splice(index,1);saveTourneyState();renderTourney();};
     row.append(remove);playerList.append(row);
