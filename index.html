@@ -988,7 +988,28 @@ function renderTourney(){
     buyInput.onchange=()=>{entry.buyIn=Math.max(0,Number(buyInput.value||0));saveTourneyState();};
     buyLabel.append(buyInput);row.append(buyLabel);
     const add=document.createElement('button');add.type='button';add.className='tool-btn primary';add.textContent='ADD';add.disabled=!tourneyState.open||tourneyState.players.length>=tourneyState.limit;
-    add.onclick=()=>{if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding this player.';return;}entry.buyIn=Math.max(0,Number(buyInput.value||0));const ok=addTournamentPlayer(entry.name,entry.game,entry.buyIn);if(!ok)return;const player=tourneyState.players[tourneyState.players.length-1];player.slotType=String(entry.slotType||'').toUpperCase();player.entryId=entry.id;tourneyState.pendingSlotEntries=tourneyState.pendingSlotEntries.filter(x=>String(x.id)!==String(entry.id));saveTourneyState();renderTourney();$('queueImportStatus').textContent='@'+entry.name+' ('+player.slotType+') added to the Tournament bracket.';};
+    add.onclick=()=>{
+      const name=String(entry.name||'').trim().replace(/^@/,'');
+      const game=String(entry.game||'').trim();
+      const slotType=String(entry.slotType||entry.slot_type||'').trim().toUpperCase();
+      const buyIn=Math.max(0,Number(buyInput.value||0));
+      if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding this player.';return;}
+      if(!name||!game||!['REG','SUPER'].includes(slotType)){$('queueImportStatus').textContent='This request needs a username, game, and REG or SUPER type.';return;}
+      if(tourneyState.players.length>=Number(tourneyState.limit)){$('queueImportStatus').textContent='The bracket is full.';return;}
+      const cap=Number(tourneyState.entriesPerPerson||1);
+      if(tourneyState.players.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length>=cap){$('queueImportStatus').textContent=name+' has reached the entries-per-person limit.';return;}
+      if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){$('queueImportStatus').textContent='That game is already in use.';return;}
+      const player={name,game,buyIn,slotType,entryId:entry.id};
+      tourneyState.players.push(player);
+      tourneyState.rounds=[buildTournamentFirstRound()];
+      tourneyState.results=[];
+      tourneyState.activeMatch=null;
+      tourneyState.pendingSlotEntries=(Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[]).filter(x=>String(x.id)!==String(entry.id));
+      saveTourneyState(false);
+      renderTourney();
+      if(typeof publishTournamentConfig==='function')publishTournamentConfig();
+      $('queueImportStatus').textContent='@'+name+' ('+slotType+') added to the Tournament bracket.';
+    };
     row.append(add);
     const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';
     remove.onclick=()=>{if(!Array.isArray(tourneyState.removedSlotEntryIds))tourneyState.removedSlotEntryIds=[];const id=String(entry.id);if(!tourneyState.removedSlotEntryIds.includes(id))tourneyState.removedSlotEntryIds.push(id);tourneyState.pendingSlotEntries=tourneyState.pendingSlotEntries.filter(x=>String(x.id)!==id);saveTourneyState();renderTourney();};
