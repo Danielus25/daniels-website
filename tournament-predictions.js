@@ -268,6 +268,7 @@
         await publishBracket(false);
       }
 
+      if (typeof renderTourney === 'function') renderTourney();
       const account = document.getElementById('predictionAccountStatus');
       if (account) account.textContent = viewer
         ? 'Signed in as ' + (viewer.name || 'Kick viewer') + ' · one bracket per Kick account.'
