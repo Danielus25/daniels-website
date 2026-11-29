@@ -1113,6 +1113,10 @@ function renderTourney(){
             const savePayout=document.createElement('button');savePayout.type='button';savePayout.className='tool-btn primary';savePayout.textContent='SAVE PAYOUT';
             savePayout.onclick=()=>saveTournamentMatchPayout(ri,mi,side,payoutInput);
             competitor.append(savePayout);
+            const multiplier=document.createElement('small');multiplier.className='muted tournament-x-value';
+            const savedPayout=String(payouts[side]??'').trim(),buyInForX=tournamentPlayerBuyIn(player);
+            multiplier.textContent=savedPayout!==''&&buyInForX>0?'X MULTIPLIER: '+(Number(savedPayout)/buyInForX).toFixed(2)+'x':'X MULTIPLIER: waiting for buy-in and payout';
+            competitor.append(multiplier);
           }
           row.append(competitor);
         });
