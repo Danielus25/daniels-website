@@ -911,7 +911,7 @@ function tournamentSlotDisplay(slot){
   const game=String(tournamentPlayerGame(player)||'').trim();
   const type=String(typeof player==='string'?'':(player.slotType||player.slot_type||'')).trim().toUpperCase();
   const buyIn=tournamentPlayerBuyIn(player);
-  const details=[game,type,buyIn>0?'Buy-in: 
+  const details=[game,type,buyIn>0?'Buy-in: $'+buyIn.toFixed(2):''].filter(Boolean).join(' · ');
   return 'Player '+match[1]+' — '+name+(details?' · '+details:'');
 }
 function buildTournamentFirstRound(){
