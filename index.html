@@ -356,8 +356,8 @@ body:has(#randomizer.active){
       <p id="organizerStatus" class="tool-status" aria-live="polite">Organizer controls are protected. Sign in with an authorized Kick account to manage the website.</p>
       <p id="slotBuddyAuthStatus" class="tool-status" aria-live="polite"></p>
       <div class="tool-divider"></div>
-      <h3>Chaos Queen Tournament</h3>
-      <p class="muted" id="bracketSummary">8-player tournament · 0 entered. Click a name to advance them.</p>
+      <h3>Tournament brackets</h3>
+      <p class="muted" id="bracketSummary" style="display:none"></p>
       <div class="tool-actions">
         <button class="tool-btn" id="toggleGuesses">🧠 GUESSES: OFF</button>
         <button class="tool-btn primary" id="startNextMatch">▶️ START NEXT MATCH</button>
@@ -944,7 +944,7 @@ function renderTourney(){
   $('entryStatus').textContent=tourneyState.open?'OPEN':'CLOSED';
   $('playerCount').textContent=tourneyState.players.length+' / '+tourneyState.limit+' players';
   $('openSpots').textContent=Math.max(0,tourneyState.limit-tourneyState.players.length)+' open spots';
-  $('bracketSummary').textContent=(tourneyState.name||'Chaos Tournament')+' · '+tourneyState.limit+'-player tournament · '+tourneyState.players.length+' entered. Click a name to advance them.';
+  $('bracketSummary').textContent=(tourneyState.name||'Tournament');
   // Keep existing bracket players visible, then list pending !slot requests with ADD controls.
   const requestList=$('tournamentRequestsList');
   if(requestList) requestList.innerHTML='';
