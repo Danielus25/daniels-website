@@ -379,6 +379,7 @@ body:has(#randomizer.active){
         <button class="tool-btn" id="newTournament">New tournament</button>
       </div>
       <div id="bracketView" class="bracket-view"><p class="muted">Your bracket will appear here after players are added.</p></div>
+      <div id="currentMatchPanel" class="feature" hidden style="display:grid;gap:8px;margin-top:12px"><b id="currentMatchHeading">CURRENT MATCH</b><small id="currentMatchDetails" style="color:var(--muted);line-height:1.6"></small></div>
       <div class="tool-divider"></div>
       <h3>Tournament results · Section 3</h3>
       <h3>🥇 WINNERS</h3>
@@ -1122,6 +1123,7 @@ function renderTourney(){
     });
   }
   renderTournamentWinners();
+  if(typeof window.renderDanielCurrentMatch==='function')window.renderDanielCurrentMatch();
 }
 function saveTournamentMatchPayout(ri,mi,side,input){
   const match=tourneyState.rounds[ri]?.[mi];
@@ -1190,7 +1192,7 @@ function renderTournamentWinners(){
     const payout=document.createElement('span');
     const playerName=String(r.winner||'').replace(/^Player \d+ — @/,'').replace(/^@/,'');
     const player=tourneyState.players.find(p=>tournamentPlayerLabel(p).toLowerCase()===playerName.toLowerCase());
-    payout.textContent='Buy-in: $'+Number(player?tournamentPlayerBuyIn(player):r.buyIn||0).toFixed(2)+' · Payout: $'+Number(player?tournamentPlayerPayout(player):r.payout||0).toFixed(2);
+    const buy=Number(player?tournamentPlayerBuyIn(player):r.buyIn||0),paid=Number(player?tournamentPlayerPayout(player):r.payout||0);payout.textContent='Buy-in: $'+buy.toFixed(2)+' · Payout: $'+paid.toFixed(2)+(buy>0?' · '+(paid/buy).toFixed(2)+'x':'');
     row.append(label,payout);list.append(row);
   });
 }
