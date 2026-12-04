@@ -11,6 +11,7 @@
   let lastSyncFingerprint = '';
   let lastLineupFingerprint = '';
   let draftDirty = false;
+  let sessionNeedsRefresh = false;
 
   const authHeaders = () => kickSession
     ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + kickSession }
@@ -194,6 +195,7 @@
     editor.innerHTML = '';
     if (settings.locked) status.textContent = 'The tournament has started. Bracket guesses are locked.';
     else if (!settings.enabled) status.textContent = 'Bracket guesses are currently closed by the organizer.';
+    else if (sessionNeedsRefresh) status.textContent = 'Your header is showing a saved Kick login, but this page cannot verify the session. Sign out and sign back in with Kick, then return here.';
     else if (!viewer) status.textContent = 'Sign in with Kick on Daniel’s website to submit your bracket guesses.';
     else status.textContent = 'Choose a winner in every matchup, then save your picks. You can update them until guesses close or the tournament starts.';
 
@@ -271,6 +273,7 @@
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
       try { cachedUser = JSON.parse(localStorage.getItem('danielus25_kick_user') || 'null'); } catch {}
+      sessionNeedsRefresh = !!kickSession && !data.signed_in;
       viewer = kickSession && data.signed_in && (currentKickUser || cachedUser)
         ? { id: (currentKickUser || cachedUser).user_id, name: (currentKickUser || cachedUser).name }
         : null;
@@ -298,7 +301,9 @@
       const account = document.getElementById('predictionAccountStatus');
       if (account) account.textContent = viewer
         ? 'Signed in as ' + (viewer.name || 'Kick viewer') + ' · one bracket per Kick account.'
-        : 'Sign in with Kick on Daniel’s website to submit your predictions.';
+        : (sessionNeedsRefresh
+          ? 'Your saved Kick login is not currently verified by the predictions service. Sign out and sign back in with Kick.'
+          : 'Sign in with Kick on Daniel’s website to submit your predictions.');
       renderPredictions();
     } catch (error) {
       const status = document.getElementById('predictionStatus');
