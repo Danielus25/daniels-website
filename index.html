@@ -819,6 +819,8 @@ function renderKickSignIn(user){
   }
   // Refresh Guess the Balance organizer controls immediately after Kick auth resolves.
   if(typeof window.refreshBalanceOrganizerUI==='function') window.refreshBalanceOrganizerUI();
+  // Repaint Bracket Guesses after the verified Kick account is known so organizer-only controls unhide immediately.
+  if(typeof window.refreshTournamentPredictionsUI==='function') window.refreshTournamentPredictionsUI();
 }
 async function startKickHeartbeat(){
   if(!kickSession)return;
