@@ -322,6 +322,16 @@ body:has(#randomizer.active){
   <section class="page" id="tournaments" role="tabpanel">
     <div class="heading"><h2>TOURNAMENT</h2><p>Player entry, live bracket management, and tournament results.</p></div>
     <div class="panel tournament-panel">
+      <div class="tool-divider"></div>
+      <h3>👑 Organizer controls</h3>
+      <div class="tool-actions">
+        <button class="tool-btn" id="saveTourneyOrganizer">Save tournament settings</button>
+        <button class="tool-btn primary" id="toggleTourneyEntries" aria-pressed="false">TOURNAMENT ENTRIES: OFF</button>
+        <button class="tool-btn danger" id="clearTourney">Clear players / new tournament</button>
+      </div>
+      <p id="organizerStatus" class="tool-status" aria-live="polite">Organizer controls are protected. Sign in with an authorized Kick account to manage the website.</p>
+      <p id="slotBuddyAuthStatus" class="tool-status" aria-live="polite"></p>
+      <div class="tool-divider"></div>
       <h3>🏆 Tournament player entry</h3>
       <p class="muted">Players from the slot-call queue can be added straight into the bracket. Edit buy-ins on the player list when needed.</p>
       <div class="tool-grid">
@@ -357,16 +367,6 @@ body:has(#randomizer.active){
         <button type="button" class="tool-btn danger" id="removeSavedPlayers">🗑️ REMOVE SAVED PLAYERS</button>
         <button type="button" class="tool-btn danger" id="removeBracketPlayers">Remove players</button>
       </div>
-      <div class="tool-divider"></div>
-      <h3>👑 Organizer controls</h3>
-      <div class="tool-actions">
-        <button class="tool-btn" id="saveTourneyOrganizer">Save tournament settings</button>
-        <button class="tool-btn primary" id="toggleTourneyEntries" aria-pressed="false">TOURNAMENT ENTRIES: OFF</button>
-        <button class="tool-btn danger" id="clearTourney">Clear players / new tournament</button>
-      </div>
-      <p id="organizerStatus" class="tool-status" aria-live="polite">Organizer controls are protected. Sign in with an authorized Kick account to manage the website.</p>
-      <p id="slotBuddyAuthStatus" class="tool-status" aria-live="polite"></p>
-      <div class="tool-divider"></div>
       <h3>Tournament brackets</h3>
       <p class="muted" id="bracketSummary" style="display:none"></p>
       <div class="tool-actions">
