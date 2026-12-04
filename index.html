@@ -789,7 +789,7 @@ let currentKickUser=null;
 let kickHeartbeatTimer=null;
 function renderKickSignIn(user){
   currentKickUser=user||null;
-  window.kickDashboardAuthorized=!!(user && ['74981535','44093684'].includes(String(user.user_id||'')));
+  window.kickDashboardAuthorized=!!(user && ['jessicaedgar1997','danielus25'].includes(String(user.name||'').trim().replace(/^@/,'').toLowerCase()));
   const dashboardTab=document.querySelector('[data-tab="dashboard"]');
   if(dashboardTab) dashboardTab.hidden=!window.kickDashboardAuthorized;
   if(!window.kickDashboardAuthorized && document.getElementById('dashboard')?.classList.contains('active')) showPage('home');
