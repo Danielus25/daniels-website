@@ -1407,7 +1407,9 @@ async function publishTournamentConfig(){
 }
 let tournamentSlotSyncBusy=false;
 async function syncTournamentSlotEntries(){
-  if(tournamentSlotSyncBusy || !window.kickDashboardAuthorized || !kickSession) return;
+  // Tournament slot imports must stop completely while Tournament entries are OFF.
+  // This keeps the Tournament background poll independent from Bonus Hunt calls.
+  if(!tourneyState.open || tournamentSlotSyncBusy || !window.kickDashboardAuthorized || !kickSession) return;
   tournamentSlotSyncBusy=true;
   try{
     const response=await fetch(BONUS_HUNT_API_URL+'/tournament-slots',{cache:'no-store'});
