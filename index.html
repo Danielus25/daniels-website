@@ -1329,7 +1329,7 @@ $('toggleGuesses').onclick=async()=>{
   const saved=typeof window.setPredictionSettings==='function'&&await window.setPredictionSettings({enabled:nextState});
   if(!saved){tourneyState.guessesOn=previousState;renderTourney();return;}
   const announcement=nextState
-    ? '🧠 TOURNAMENT BRACKET GUESSES ARE NOW OPEN! Make your picks on the Bracket Guesses tab before the tournament starts! 🎯'
+    ? '🧠 TOURNAMENT BRACKET GUESSES ARE NOW OPEN! Head to '+"https://danielus25.github.io/daniels-website/#predictions"+' to submit your bracket predictions before the tournament starts! 🎯'
     : '🧠 TOURNAMENT BRACKET GUESSES ARE NOW CLOSED! No more picks can be submitted. Good luck to everyone who entered! 🏆';
   const chat=await sendTournamentChatAnnouncement(announcement);
   $('organizerStatus').textContent=chat.ok
