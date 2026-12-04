@@ -1419,6 +1419,11 @@ async function syncTournamentSlotEntries(){
     const response=await fetch(BONUS_HUNT_API_URL+'/tournament-slots',{cache:'no-store'});
     const result=await response.json();
     if(!response.ok) throw new Error(result.error||'Could not check Tournament slot entries.');
+    if(result.status && result.status.entries_open===false && tourneyState.open){
+      tourneyState.open=false;saveTourneyState(false);renderTourney();
+      $('queueImportStatus').textContent='Tournament bracket is full or entries were closed. Tournament calls are now OFF.';
+      return;
+    }
     const seen={};
     let added=0;
     for(const entry of (Array.isArray(result.entries)?result.entries:[])){
