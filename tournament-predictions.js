@@ -187,46 +187,75 @@
     const status = document.getElementById('predictionStatus');
     const submit = document.getElementById('submitPicks');
     const clear = document.getElementById('clearAllPicks');
+    const lock = document.getElementById('lockStatus');
+    const instructions = document.getElementById('instructions');
+    const progressLabel = document.getElementById('pickProgress');
+    const loginNotice = document.getElementById('loginNotice');
     if (!editor || !standings || !status || !submit) return;
 
     if (clear) clear.hidden = !window.kickDashboardAuthorized;
+    if (lock) {
+      lock.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'PICKS OPEN');
+      lock.className = 'prediction-pill ' + (settings.locked || !settings.enabled ? 'locked' : 'open');
+    }
+    if (loginNotice) loginNotice.hidden = !!viewer;
+    if (instructions) instructions.textContent = settings.locked
+      ? 'The tournament has started. Picks are locked, and points update as official winners are selected.'
+      : (!settings.enabled
+        ? 'The organizer has turned guesses OFF. Check back when predictions reopen.'
+        : 'Choose who you think will win each matchup. Your picks can be changed until guesses close or the tournament starts.');
+
     standings.innerHTML = '';
     if (!leaderboard.length) {
-      standings.innerHTML = '<p class="muted">No predictions submitted yet.</p>';
+      standings.innerHTML = '<div class="prediction-empty">No predictions submitted yet. Be the first to make your picks!</div>';
     } else {
+      const table = document.createElement('table');
+      table.innerHTML = '<thead><tr><th>#</th><th>Kick viewer</th><th>Points</th><th>Correct</th></tr></thead>';
+      const body = document.createElement('tbody');
       leaderboard.forEach((entry, index) => {
-        const row = document.createElement('div');
-        row.className = 'player-row';
-        const name = document.createElement('strong');
-        name.textContent = (index + 1) + '. ' + entry.username;
-        const score = document.createElement('span');
-        score.className = 'tool-status';
-        score.textContent = entry.points + ' points · ' + entry.correct + ' correct / ' + entry.decided + ' decided';
-        row.append(name, score);
-        standings.append(row);
+        const row = document.createElement('tr');
+        const rank = document.createElement('td');
+        rank.className = 'prediction-rank';
+        rank.textContent = String(index + 1);
+        const name = document.createElement('td');
+        name.textContent = entry.username || 'Viewer';
+        const points = document.createElement('td');
+        points.textContent = String(Number(entry.points || 0));
+        const correct = document.createElement('td');
+        correct.textContent = Number(entry.correct || 0) + ' / ' + Number(entry.decided || 0);
+        row.append(rank, name, points, correct);
+        body.append(row);
       });
+      table.append(body);
+      standings.append(table);
     }
 
-    editor.innerHTML = '';
-    if (settings.locked) status.textContent = 'The tournament has started. Bracket guesses are locked.';
-    else if (!settings.enabled) status.textContent = 'Bracket guesses are currently closed by the organizer.';
-    else if (sessionNeedsRefresh) status.textContent = 'Your header is showing a saved Kick login, but this page cannot verify the session. Sign out and sign back in with Kick, then return here.';
-    else if (!viewer) status.textContent = 'Sign in with Kick on Daniel’s website to submit your bracket guesses.';
-    else status.textContent = 'Choose a winner in every matchup, then save your picks. You can update them until guesses close or the tournament starts.';
+    status.textContent = settings.locked
+      ? 'The tournament has started. Bracket guesses are locked.'
+      : (!settings.enabled
+        ? 'Bracket guesses are currently closed by the organizer.'
+        : (sessionNeedsRefresh
+          ? 'Your saved Kick login is showing in the header, but the predictions service cannot verify it yet.'
+          : (!viewer
+            ? 'Sign in with Kick on Daniel’s website to submit your bracket guesses.'
+            : 'Choose a winner in every matchup, then save your picks. You can update them until guesses close or the tournament starts.')));
 
     const rounds = buildDraftRounds();
     if (!rounds.length) {
-      editor.innerHTML = '<p class="muted">The organizer has not published a tournament bracket yet.</p>';
+      editor.innerHTML = '<div class="prediction-empty">The organizer has not published a tournament bracket yet.</div>';
       submit.disabled = true;
+      if (progressLabel) progressLabel.textContent = '';
       return;
     }
     if (!draft && viewer && settings.enabled && !settings.locked) draft = { rounds };
     if (!draft) {
-      editor.innerHTML = '<p class="muted">Sign in with Kick to make your picks.</p>';
+      editor.innerHTML = '<div class="prediction-empty">Sign in with Kick to make your picks.</div>';
       submit.disabled = true;
+      if (progressLabel) progressLabel.textContent = '';
       return;
     }
     draft.rounds = rounds;
+    let total = 0, done = 0;
     rounds.forEach((round, roundIndex) => {
       const block = document.createElement('div');
       block.className = 'round-block';
@@ -241,12 +270,17 @@
         const label = document.createElement('strong');
         label.textContent = 'MATCH ' + (matchIndex + 1);
         row.append(label);
+        const a = displayName(match.a), b = displayName(match.b);
+        if (a !== 'TBD' && b !== 'TBD' && b !== 'BYE') {
+          total++;
+          if (match.winner) done++;
+        }
         [match.a, match.b].forEach(slot => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'tool-btn' + (match.winner === slot ? ' primary' : '');
           button.textContent = displayName(slot);
-          button.disabled = !viewer || settings.locked || !settings.enabled || slot === 'BYE';
+          button.disabled = !viewer || settings.locked || !settings.enabled || slot === 'BYE' || slot === 'TBD';
           button.addEventListener('click', () => {
             match.winner = slot;
             draftDirty = true;
@@ -259,11 +293,12 @@
       });
       editor.append(block);
     });
+    if (progressLabel) progressLabel.textContent = done + ' / ' + total + ' matchups picked';
     const complete = rounds.length > 0 &&
       rounds[rounds.length - 1].length === 1 &&
       rounds.every(round => round.every(match => !!match.winner));
     submit.disabled = !viewer || settings.locked || !settings.enabled || !complete;
-    submit.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'SAVE MY BRACKET GUESSES');
+    submit.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : '💾 SAVE MY BRACKET');
   }
 
   async function loadPredictions() {
