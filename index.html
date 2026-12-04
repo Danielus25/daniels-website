@@ -1246,7 +1246,9 @@ function addTournamentPlayer(name,game,buyIn){
   if(count>=cap){alert(name+' has reached the entries-per-person limit.');return false;}
   if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>(p.game||'').trim().toLowerCase()===game.toLowerCase())){alert('That game is already in use.');return false;}
   tourneyState.players.push({name,game,buyIn:Number(tourneyState.slotBuyIns?.[tourneyState.players.length]??buyIn)||0});
-  tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];saveTourneyState();renderTourney();return true;
+  tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];
+  if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
+  saveTourneyState();renderTourney();if(!tourneyState.open)publishTournamentConfig();return true;
 }
 $('saveTourney').onclick=()=>{
   const limit=Number($('tourneyLimit').value);
@@ -1281,7 +1283,7 @@ $('addPlayer').onclick=()=>{
   if(ok){$('playerName').value='';$('playerGame').value='';$('playerBuyIn').value='';}
 };
 ['playerName','playerGame','playerBuyIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('addPlayer').click();}));
-$('addAllQueue').onclick=()=>{
+$('addAllQueue').onclick=async()=>{
   const pending=Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries.slice():[];
   if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding queued REG/SUPER players.';return;}
   if(!pending.length){$('queueImportStatus').textContent='There are no pending Tournament slot requests to add.';return;}
@@ -1304,14 +1306,21 @@ $('addAllQueue').onclick=()=>{
     tourneyState.pendingSlotEntries=pending.filter(entry=>!addedIds.includes(String(entry.id)));
     tourneyState.rounds=[buildTournamentFirstRound()];
     tourneyState.results=[];tourneyState.activeMatch=null;
+    if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
     saveTourneyState(false);renderTourney();
-    if(typeof publishTournamentConfig==='function')publishTournamentConfig();
+    if(typeof publishTournamentConfig==='function')await publishTournamentConfig();
+    if(kickSession&&addedIds.length){
+      const marked=await fetch(BONUS_HUNT_API_URL+'/tournament-slots/imported',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify({ids:addedIds})});
+      if(!marked.ok) $('queueImportStatus').textContent='Players were added, but the request count could not be refreshed. Refresh the page and check the bracket.';
+    }
   }
   $('queueImportStatus').textContent=added+' Tournament player(s) added from pending REG/SUPER requests.'+(skipped?' '+skipped+' request(s) skipped because of bracket capacity, duplicate games, entry limits, or invalid details.':'');
 };
-$('restorePlayers').onclick=()=>{
+$('restorePlayers').onclick=async()=>{
   if(!tourneyState.savedPlayers.length){$('queueImportStatus').textContent='No saved player list is available yet.';return;}
-  tourneyState.players=JSON.parse(JSON.stringify(tourneyState.savedPlayers));saveTourneyState();renderTourney();$('queueImportStatus').textContent='Your saved tournament bracket has been restored.';
+  tourneyState.players=JSON.parse(JSON.stringify(tourneyState.savedPlayers));
+  if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
+  saveTourneyState();renderTourney();if(!tourneyState.open)await publishTournamentConfig();$('queueImportStatus').textContent=tourneyState.open?'Your saved tournament bracket has been restored.':'Your saved bracket is full, so Tournament entries have automatically CLOSED.';
 };
 $('removeSavedPlayers').onclick=()=>{
   if(!confirm('Remove the saved player list?'))return;tourneyState.savedPlayers=[];saveTourneyState();$('queueImportStatus').textContent='Saved players removed.';
@@ -1410,7 +1419,6 @@ async function syncTournamentSlotEntries(){
     const response=await fetch(BONUS_HUNT_API_URL+'/tournament-slots',{cache:'no-store'});
     const result=await response.json();
     if(!response.ok) throw new Error(result.error||'Could not check Tournament slot entries.');
-    const importedIds=[];
     const seen={};
     let added=0;
     for(const entry of (Array.isArray(result.entries)?result.entries:[])){
@@ -1427,26 +1435,15 @@ async function syncTournamentSlotEntries(){
       seen[signature]=(seen[signature]||0)+1;
       const alreadyPending=(Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[]).some(x=>String(x.id)===String(entry.id));
       const alreadyInBracket=tourneyState.players.some(p=>String(p&&p.entryId||'')===String(entry.id));
-      if(alreadyPending||alreadyInBracket) {
-        if(!entry.imported_at) importedIds.push(entry.id);
-        continue;
-      }
-      if(!tourneyState.duplicateGames && tourneyState.players.some(p=>tournamentPlayerGame(p).trim().toLowerCase()===game.toLowerCase())){
-        if(!entry.imported_at) importedIds.push(entry.id);
-        continue;
-      }
+      if(alreadyPending||alreadyInBracket) continue;
+      if(!tourneyState.duplicateGames && tourneyState.players.some(p=>tournamentPlayerGame(p).trim().toLowerCase()===game.toLowerCase())) continue;
       if(!Array.isArray(tourneyState.pendingSlotEntries))tourneyState.pendingSlotEntries=[];
       tourneyState.pendingSlotEntries.push({id:String(entry.id),name,game,slotType,buyIn:0});
-      if(!entry.imported_at) importedIds.push(entry.id);
       added++;
     }
     if(added){
       saveTourneyState();renderTourney();
       $('queueImportStatus').textContent=added+' new REG/SUPER request(s) waiting for approval.';
-    }
-    if(importedIds.length){
-      const marked=await fetch(BONUS_HUNT_API_URL+'/tournament-slots/imported',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify({ids:importedIds})});
-      if(!marked.ok) throw new Error('Players were added, but the imported status could not be saved.');
     }
     if(added)$('queueImportStatus').textContent=added+' Tournament player(s) synced from saved !slot entries.';
   }catch(error){console.error('Tournament slot sync:',error);$('queueImportStatus').textContent=error.message||'Tournament slot sync is temporarily unavailable.';}
