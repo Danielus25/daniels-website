@@ -202,9 +202,10 @@
     // Rebuild the bracket from scratch on every refresh or pick, never append duplicate rounds.
     editor.replaceChildren();
     if (clear) {
-      const authorized = window.kickDashboardAuthorized === true;
+      const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
+      const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
       clear.hidden = !authorized;
-      clear.style.display = authorized ? 'inline-flex' : 'none';
+      clear.style.setProperty('display', authorized ? 'inline-flex' : 'none', 'important');
     }
     if (lock) {
       lock.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'PICKS OPEN');
@@ -404,7 +405,9 @@
 
   const clear = document.getElementById('clearAllPicks');
   if (clear) clear.addEventListener('click', async () => {
-    if (!window.kickDashboardAuthorized || !getKickSession()) return;
+    const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
+    const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
+    if (!authorized || !getKickSession()) return;
     if (!confirm('Clear every submitted bracket guess and reset the prediction leaderboard? The actual tournament bracket and saved payouts will stay untouched.')) return;
     clear.disabled = true;
     try {
