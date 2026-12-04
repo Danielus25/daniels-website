@@ -15,10 +15,8 @@
 
   // The independent header session keeper publishes its verified token here.
   // Fall back to the main page's shared lexical variables when available.
-  const getKickSession = () => window.danielKickSession ||
-    (typeof getKickSession() !== 'undefined' ? getKickSession() : '');
-  const getCurrentKickUser = () => window.danielKickUser ||
-    (typeof getCurrentKickUser() !== 'undefined' ? getCurrentKickUser() : null);
+  const getKickSession = () => window.danielKickSession || '';
+  const getCurrentKickUser = () => window.danielKickUser || null;
 
   const authHeaders = () => getKickSession()
     ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getKickSession() }
