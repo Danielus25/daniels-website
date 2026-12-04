@@ -7,6 +7,7 @@
   let viewer = null;
   let leaderboard = [];
   let busy = false;
+  let reloadAfterBusy = false;
   let syncTimer = null;
   let lastSyncFingerprint = '';
   let lastLineupFingerprint = '';
@@ -257,8 +258,9 @@
   }
 
   async function loadPredictions() {
-    if (busy) return;
+    if (busy) { reloadAfterBusy = true; return; }
     busy = true;
+    reloadAfterBusy = false;
     try {
       const response = await fetch(API + '/snapshot', {
         cache: 'no-store',
@@ -315,6 +317,10 @@
       if (status) status.textContent = error.message || 'Could not load bracket guesses.';
     } finally {
       busy = false;
+      if (reloadAfterBusy) {
+        reloadAfterBusy = false;
+        loadPredictions();
+      }
     }
   }
   window.loadTournamentPredictions = loadPredictions;
