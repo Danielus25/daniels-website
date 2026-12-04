@@ -324,11 +324,7 @@ body:has(#randomizer.active){
     <div class="heading"><h2>TOURNAMENT</h2><p>Player entry, live bracket management, and tournament results.</p></div>
       <div class="tool-divider"></div>
       <h3>👑 Organizer controls</h3>
-      <div class="tool-actions">
-        <button class="tool-btn" id="saveTourneyOrganizer">Save tournament settings</button>
-        <button class="tool-btn primary" id="toggleTourneyEntries" aria-pressed="false">TOURNAMENT ENTRIES: OFF</button>
-        <button class="tool-btn danger" id="clearTourney">Clear players / new tournament</button>
-      </div>
+      <div class="tool-actions"></div>
       <p id="organizerStatus" class="tool-status" aria-live="polite">Organizer controls are protected. Sign in with an authorized Kick account to manage the website.</p>
       <p id="slotBuddyAuthStatus" class="tool-status" aria-live="polite"></p>
       <div class="tool-divider"></div>
@@ -343,6 +339,9 @@ body:has(#randomizer.active){
       <div class="tool-actions">
         <button class="tool-btn primary" id="addAllQueue">＋ ADD ALL TO BRACKET</button>
         <button class="tool-btn" id="saveTourney">Save tournament settings</button>
+        <button class="tool-btn" id="saveTourneyOrganizer">Save tournament settings</button>
+        <button class="tool-btn primary" id="toggleTourneyEntries" aria-pressed="false">TOURNAMENT ENTRIES: OFF</button>
+        <button class="tool-btn danger" id="clearTourney">Clear players / new tournament</button>
       </div>
       <p id="queueImportStatus" class="tool-status" aria-live="polite"></p>
       <div class="tool-divider"></div>
