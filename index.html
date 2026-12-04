@@ -1010,6 +1010,7 @@ function renderTourney(){
     const buyLabel=document.createElement('label');buyLabel.className='slot-field-label';buyLabel.textContent='Buy-in ($)';
     const buyInput=document.createElement('input');buyInput.type='number';buyInput.min='0';buyInput.step='0.01';buyInput.placeholder='Enter amount';buyInput.value=Number(entry.buyIn||0)>0?Number(entry.buyIn).toFixed(2):'';
     buyInput.setAttribute('aria-label','Buy-in for @'+String(entry.name||''));
+    buyInput.addEventListener('input',()=>{entry.buyIn=Math.max(0,Number(buyInput.value||0));});
     buyInput.onchange=()=>{entry.buyIn=Math.max(0,Number(buyInput.value||0));saveTourneyState();};
     buyLabel.append(buyInput);row.append(buyLabel);
     const add=document.createElement('button');add.type='button';add.className='tool-btn primary';add.textContent='ADD';add.disabled=!tourneyState.open||tourneyState.players.length>=tourneyState.limit;
@@ -1017,7 +1018,8 @@ function renderTourney(){
       const name=String(entry.name||'').trim().replace(/^@/,'');
       const game=String(entry.game||'').trim();
       const slotType=String(entry.slotType||entry.slot_type||'').trim().toUpperCase();
-      const buyIn=Math.max(0,Number(buyInput.value||0));
+      entry.buyIn=Math.max(0,Number(buyInput.value||0));
+      const buyIn=entry.buyIn;
       if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding this player.';return;}
       if(!name||!game||!['REG','SUPER'].includes(slotType)){$('queueImportStatus').textContent='This request needs a username, game, and REG or SUPER type.';return;}
       if(tourneyState.players.length>=Number(tourneyState.limit)){$('queueImportStatus').textContent='The bracket is full.';return;}
