@@ -145,7 +145,7 @@
 
   function displayName(slot) {
     if (!slot) return 'TBD';
-    const match = String(slot).match(/^Player (\\d+)$/);
+    const match = String(slot).match(/^Player (\d+)$/);
     if (!match) return String(slot);
     const player = typeof tournamentSlotPlayer === 'function' ? tournamentSlotPlayer(slot) : null;
     if (!player) return 'AWAITING ENTRY';
