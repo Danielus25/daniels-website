@@ -2091,6 +2091,8 @@ window.addEventListener('hashchange',()=>{
     button.textContent=user?'SIGNED IN · '+String(user.name||'Kick user'):'SIGN IN WITH KICK';
     button.setAttribute('aria-label',user?'Sign out of Kick account '+String(user.name||'Kick user'):'Sign in with Kick');
     button.title=user?'Signed in to Kick as '+String(user.name||'Kick user')+'. Click to sign out.':'Sign in with Kick';
+    // Predictions may have loaded before this async session check completed.
+    if(typeof window.loadTournamentPredictions==='function') window.loadTournamentPredictions();
   }
   async function restore(){
     const match=location.hash.slice(1).match(/(?:^|&)kick_session=([^&]+)/);
