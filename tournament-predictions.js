@@ -148,8 +148,10 @@
     const match = String(slot).match(/^Player (\\d+)$/);
     if (!match) return String(slot);
     const player = typeof tournamentSlotPlayer === 'function' ? tournamentSlotPlayer(slot) : null;
-    const name = player && typeof tournamentPlayerLabel === 'function' ? tournamentPlayerLabel(player) : '';
-    return name ? 'Player ' + match[1] + ' · @' + name : 'Player ' + match[1];
+    if (!player) return 'AWAITING ENTRY';
+    const name = typeof tournamentPlayerLabel === 'function' ? tournamentPlayerLabel(player) : '';
+    const game = typeof tournamentPlayerGame === 'function' ? String(tournamentPlayerGame(player) || '').trim() : '';
+    return [name ? '@' + name : 'Tournament entry', game].filter(Boolean).join(' · ');
   }
 
   function buildDraftRounds() {
@@ -199,7 +201,7 @@
 
     // Rebuild the bracket from scratch on every refresh or pick, never append duplicate rounds.
     editor.replaceChildren();
-    if (clear) clear.hidden = !window.kickDashboardAuthorized;
+    if (clear) {\n      const authorized = window.kickDashboardAuthorized === true;\n      clear.hidden = !authorized;\n      clear.style.display = authorized ? 'inline-flex' : 'none';\n    }
     if (lock) {
       lock.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'PICKS OPEN');
       lock.className = 'prediction-pill ' + (settings.locked || !settings.enabled ? 'locked' : 'open');
@@ -275,7 +277,7 @@
         label.textContent = 'MATCH ' + (matchIndex + 1);
         row.append(label);
         const a = displayName(match.a), b = displayName(match.b);
-        if (a !== 'TBD' && b !== 'TBD' && b !== 'BYE') {
+        if (tournamentSlotPlayer(match.a) && tournamentSlotPlayer(match.b)) {
           total++;
           if (match.winner) done++;
         }
@@ -284,7 +286,7 @@
           button.type = 'button';
           button.className = 'tool-btn' + (match.winner === slot ? ' primary' : '');
           button.textContent = displayName(slot);
-          button.disabled = !viewer || settings.locked || !settings.enabled || slot === 'BYE' || slot === 'TBD';
+          button.disabled = !viewer || settings.locked || !settings.enabled || slot === 'BYE' || slot === 'TBD' || !tournamentSlotPlayer(slot);
           button.addEventListener('click', () => {
             match.winner = slot;
             draftDirty = true;
