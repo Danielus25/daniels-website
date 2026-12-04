@@ -418,7 +418,7 @@ body:has(#randomizer.active){
     <div class="panel prediction-panel">
       <div class="prediction-title-row">
         <h3>🎯 YOUR PREDICTIONS</h3>
-        <div class="prediction-tools"><button class="tool-btn danger" id="clearAllPicks" hidden>🗑️ CLEAR ALL GUESSES</button><span id="lockStatus" class="prediction-pill open">PICKS OPEN</span></div>
+        <div class="prediction-tools"><span id="lockStatus" class="prediction-pill open">PICKS OPEN</span></div>
       </div>
       <p id="predictionAccountStatus" class="tool-status" aria-live="polite">Checking your Kick sign-in…</p>
       <div id="loginNotice" class="prediction-empty" hidden>You can browse the bracket, but you need to sign in with Kick on Daniel’s main website before submitting. If you're already signed in there, return here without signing in again.</div>
@@ -430,6 +430,7 @@ body:has(#randomizer.active){
       <h3>🏆 PREDICTION LEADERBOARD</h3>
       <p class="muted">1 point for every correct winner. Scores update automatically as tournament results are saved.</p>
       <div id="predictionStandings" class="prediction-standings"><div class="prediction-empty">No predictions submitted yet. Be the first to make your picks!</div></div>
+      <div class="prediction-save-row"><button class="tool-btn danger" id="clearAllPicks" hidden>🗑️ CLEAR ALL GUESSES & LEADERBOARD</button></div>
     </div>
   </section>
 
