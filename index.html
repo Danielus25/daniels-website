@@ -1460,10 +1460,13 @@ try{const saved=JSON.parse(localStorage.getItem(bonusStoreKey)||'null');if(saved
 function saveBonusState(){try{localStorage.setItem(bonusStoreKey,JSON.stringify(bonusState));}catch(e){} publishObsSnapshot();}
 const BONUS_HUNT_API_URL='https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt';
 async function sendTournamentChatAnnouncement(content){
-  if(!window.kickDashboardAuthorized||!kickSession)return {ok:false,error:'Organizer sign-in required.'};
+  // The independent Kick session keeper owns the freshest session token.
+  // The older inline kickSession variable can be empty/stale after session restore.
+  const activeKickSession=window.danielKickSession||kickSession||'';
+  if(!window.kickDashboardAuthorized||!activeKickSession)return {ok:false,error:'Organizer Kick session is unavailable. Please reconnect Kick.'};
   try{
-    const response=await fetch(BONUS_HUNT_API_URL+'/tournament-chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify({content})});
-    const result=await response.json();
+    const response=await fetch(BONUS_HUNT_API_URL+'/tournament-chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+activeKickSession},body:JSON.stringify({content})});
+    const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'Could not send the Kick chat announcement.');
     return {ok:!!result.chatSent,error:result.chatError||null};
   }catch(error){console.error('Tournament chat announcement:',error);return {ok:false,error:error.message||'Kick chat announcement failed.'};}
