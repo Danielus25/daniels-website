@@ -482,6 +482,9 @@
     };
   }
 
+  // Allow the main Kick sign-in flow to repaint organizer-only controls after auth resolves.
+  window.refreshTournamentPredictionsUI = renderPredictions;
+
   // Paint the locally saved tournament bracket immediately so the page never
   // sits on the loading placeholder while the predictions API responds.
   const localRounds = buildDraftRounds();
