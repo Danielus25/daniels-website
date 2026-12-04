@@ -1321,7 +1321,22 @@ $('duplicateToggle').addEventListener('click',async function(e){
   this.setAttribute('aria-pressed',String(tourneyState.duplicateGames));
   await publishTournamentConfig();
 });
-$('toggleGuesses').onclick=()=>{tourneyState.guessesOn=!tourneyState.guessesOn;saveTourneyState();renderTourney();};
+$('toggleGuesses').onclick=async()=>{
+  const nextState=!tourneyState.guessesOn;
+  if(!window.kickDashboardAuthorized||!kickSession){$('organizerStatus').textContent='Sign in with an authorized Kick organizer account to open or close bracket guesses.';return;}
+  const previousState=tourneyState.guessesOn;
+  tourneyState.guessesOn=nextState;renderTourney();
+  const saved=typeof window.setPredictionSettings==='function'&&await window.setPredictionSettings({enabled:nextState});
+  if(!saved){tourneyState.guessesOn=previousState;renderTourney();return;}
+  const announcement=nextState
+    ? '🧠 TOURNAMENT BRACKET GUESSES ARE NOW OPEN! Make your picks on the Bracket Guesses tab before the tournament starts! 🎯'
+    : '🧠 TOURNAMENT BRACKET GUESSES ARE NOW CLOSED! No more picks can be submitted. Good luck to everyone who entered! 🏆';
+  const chat=await sendTournamentChatAnnouncement(announcement);
+  $('organizerStatus').textContent=chat.ok
+    ? (nextState?'Bracket guesses are ON and the announcement was sent to Kick chat.':'Bracket guesses are OFF and the announcement was sent to Kick chat.')
+    : 'Bracket guesses were updated, but the Kick chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');
+  saveTourneyState(false);
+};
 $('addPlayer').onclick=()=>{
   const ok=addTournamentPlayer($('playerName').value,$('playerGame').value,$('playerBuyIn').value);
   if(ok){$('playerName').value='';$('playerGame').value='';$('playerBuyIn').value='';}
@@ -1402,8 +1417,24 @@ $('shufflePlayers').onclick=()=>{
   for(let i=tourneyState.players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tourneyState.players[i],tourneyState.players[j]]=[tourneyState.players[j],tourneyState.players[i]];}
   tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];saveTourneyState();renderTourney();
 };
-$('startNextMatch').onclick=()=>{
-  for(let ri=0;ri<tourneyState.rounds.length;ri++){const mi=tourneyState.rounds[ri].findIndex(m=>!m.winner&&tournamentSlotPlayer(m.a)&&tournamentSlotPlayer(m.b));if(mi>=0){tourneyState.activeMatch={round:ri,match:mi};$('bracketSummary').textContent='Next match: Round '+(ri+1)+' · Match '+(mi+1)+' — '+tournamentSlotDisplay(tourneyState.rounds[ri][mi].a)+' vs '+tournamentSlotDisplay(tourneyState.rounds[ri][mi].b);return;}}
+$('startNextMatch').onclick=async()=>{
+  if(!window.kickDashboardAuthorized||!kickSession){$('organizerStatus').textContent='Sign in with an authorized Kick organizer account to announce the next match.';return;}
+  for(let ri=0;ri<tourneyState.rounds.length;ri++){
+    const mi=tourneyState.rounds[ri].findIndex(m=>!m.winner&&tournamentSlotPlayer(m.a)&&tournamentSlotPlayer(m.b));
+    if(mi>=0){
+      const match=tourneyState.rounds[ri][mi];
+      tourneyState.activeMatch={round:ri,match:mi};
+      const left=tournamentSlotDisplay(match.a),right=tournamentSlotDisplay(match.b);
+      const message='🏆 NEXT TOURNAMENT MATCH — ROUND '+(ri+1)+', MATCH '+(mi+1)+': '+left+' VS '+right+'! Good luck! 🔥';
+      $('bracketSummary').textContent='Next match: Round '+(ri+1)+' · Match '+(mi+1)+' — '+left+' vs '+right;
+      saveTourneyState();renderTourney();
+      const chat=await sendTournamentChatAnnouncement(message);
+      $('organizerStatus').textContent=chat.ok
+        ? 'Next match started and announced in Kick chat.'
+        : 'Next match is set on the bracket, but the Kick chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');
+      return;
+    }
+  }
   $('bracketSummary').textContent='No unplayed matches remain.';
 };
 $('printBracket').onclick=()=>window.print();
@@ -1428,6 +1459,15 @@ let bonusQueueItemToRemove=null;
 try{const saved=JSON.parse(localStorage.getItem(bonusStoreKey)||'null');if(saved&&typeof saved==='object')bonusState={...bonusState,...saved};}catch(e){}
 function saveBonusState(){try{localStorage.setItem(bonusStoreKey,JSON.stringify(bonusState));}catch(e){} publishObsSnapshot();}
 const BONUS_HUNT_API_URL='https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt';
+async function sendTournamentChatAnnouncement(content){
+  if(!window.kickDashboardAuthorized||!kickSession)return {ok:false,error:'Organizer sign-in required.'};
+  try{
+    const response=await fetch(BONUS_HUNT_API_URL+'/tournament-chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify({content})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Could not send the Kick chat announcement.');
+    return {ok:!!result.chatSent,error:result.chatError||null};
+  }catch(error){console.error('Tournament chat announcement:',error);return {ok:false,error:error.message||'Kick chat announcement failed.'};}
+}
 async function publishTournamentConfig(){
   if(!window.kickDashboardAuthorized||!kickSession){
     const status=$('organizerStatus');
