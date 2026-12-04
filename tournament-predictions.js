@@ -201,7 +201,11 @@
 
     // Rebuild the bracket from scratch on every refresh or pick, never append duplicate rounds.
     editor.replaceChildren();
-    if (clear) {\n      const authorized = window.kickDashboardAuthorized === true;\n      clear.hidden = !authorized;\n      clear.style.display = authorized ? 'inline-flex' : 'none';\n    }
+    if (clear) {
+      const authorized = window.kickDashboardAuthorized === true;
+      clear.hidden = !authorized;
+      clear.style.display = authorized ? 'inline-flex' : 'none';
+    }
     if (lock) {
       lock.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'PICKS OPEN');
       lock.className = 'prediction-pill ' + (settings.locked || !settings.enabled ? 'locked' : 'open');
