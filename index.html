@@ -1327,14 +1327,10 @@ $('toggleGuesses').onclick=async()=>{
   const previousState=tourneyState.guessesOn;
   tourneyState.guessesOn=nextState;renderTourney();
   const saved=typeof window.setPredictionSettings==='function'&&await window.setPredictionSettings({enabled:nextState});
-  if(!saved){tourneyState.guessesOn=previousState;renderTourney();return;}
-  const announcement=nextState
-    ? '🧠 TOURNAMENT BRACKET GUESSES ARE NOW OPEN! Head to '+"https://danielus25.github.io/daniels-website/#predictions"+' to submit your bracket predictions before the tournament starts! 🎯'
-    : '🧠 TOURNAMENT BRACKET GUESSES ARE NOW CLOSED! No more picks can be submitted. Good luck to everyone who entered! 🏆';
-  const chat=await sendTournamentChatAnnouncement(announcement);
-  $('organizerStatus').textContent=chat.ok
+  if(!saved || saved.ok===false){tourneyState.guessesOn=previousState;renderTourney();return;}
+  $('organizerStatus').textContent=saved.chatSent===true
     ? (nextState?'Bracket guesses are ON and the announcement was sent to Kick chat.':'Bracket guesses are OFF and the announcement was sent to Kick chat.')
-    : 'Bracket guesses were updated, but the Kick chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');
+    : 'Bracket guesses were updated, but the Kick chat announcement failed: '+(saved.chatError||'Reconnect Kick on the website and approve chat access.');
   saveTourneyState(false);
 };
 $('addPlayer').onclick=()=>{
