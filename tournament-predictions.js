@@ -142,19 +142,23 @@
       winner: [match.a, match.b].includes(old[0]?.[index]?.winner) ? old[0][index].winner : ''
     }))];
 
+    // Render the complete bracket immediately. Later-round opponents remain TBD
+    // until the viewer picks winners in the preceding round.
     while (rounds[rounds.length - 1].length > 1) {
       const previous = rounds[rounds.length - 1];
-      if (!previous.every(match => match.winner)) break;
-      const winners = previous.map(match => match.winner);
       const next = [];
-      for (let i = 0; i < winners.length; i += 2) {
-        if (!winners[i]) continue;
-        if (winners[i + 1]) next.push({ a: winners[i], b: winners[i + 1], winner: '' });
-        else next.push({ a: winners[i], b: 'BYE', winner: winners[i] });
+      for (let i = 0; i < previous.length; i += 2) {
+        const left = previous[i];
+        const right = previous[i + 1];
+        const a = left?.winner || 'TBD';
+        const b = right ? (right.winner || 'TBD') : 'BYE';
+        next.push({ a, b, winner: b === 'BYE' && a !== 'TBD' ? a : '' });
       }
       const oldRound = old[rounds.length] || [];
       oldRound.forEach((match, index) => {
-        if (next[index] && [next[index].a, next[index].b].includes(match.winner)) next[index].winner = match.winner;
+        if (next[index] && [next[index].a, next[index].b].includes(match.winner)) {
+          next[index].winner = match.winner;
+        }
       });
       rounds.push(next);
     }
