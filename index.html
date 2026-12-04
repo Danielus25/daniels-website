@@ -48,6 +48,35 @@ header{position:sticky;top:0;z-index:1000;background:#070b14ed;backdrop-filter:b
 .bracket-view .match-row .tool-status{font-size:.76rem}
 @media(max-width:540px){.bracket-view{gap:16px}.bracket-view>.round-block{flex-basis:220px}.bracket-view>.round-block:not(:last-child)::after{right:-16px}}
 .match-row select{background:#071321;color:#fff;border:1px solid #315674;border-radius:8px;padding:8px;max-width:100%}
+/* Bracket Guesses mirrors the dedicated SlotBuddy prediction layout, using Daniel's orange/blue theme. */
+.prediction-panel{max-width:1180px;padding:clamp(14px,3vw,24px);background:linear-gradient(145deg,#14243a,#0c1422);border-color:#315674;box-shadow:0 0 24px #29baff18,0 0 22px #ff762818}
+.prediction-title-row,.prediction-tools,.prediction-save-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prediction-title-row h3{margin:0;color:#8ed7ff}
+.prediction-pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#071321;border:1px solid #315674;color:#d8efff;font-size:.78rem;font-weight:900}
+.prediction-pill.locked{border-color:#ff9a72;color:#ffc5ad}.prediction-pill.open{border-color:#29baff;color:#a9e4ff}
+.prediction-empty{padding:14px;text-align:center;color:#aabbd0;border:1px dashed #46617c;border-radius:12px}
+.prediction-bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;align-items:start;overflow:visible;padding:12px 0;min-height:0}
+.prediction-bracket>.round-block{min-width:0;display:flex;flex-direction:column;gap:10px;border:1px solid #315674;border-radius:15px;padding:12px;background:linear-gradient(180deg,#0d1b2c,#091321)}
+.prediction-bracket>.round-block:after{display:none}
+.prediction-bracket>.round-block h4{margin:0 0 2px;color:#ffad8b;text-align:left;font-size:.9rem;letter-spacing:.08em}
+.prediction-bracket .match-row{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:10px;border:1px solid #315674;border-radius:12px;background:#071321;min-height:0}
+.prediction-bracket .match-row>strong{color:#9eafc4;font-size:.72rem;text-transform:uppercase}
+.prediction-bracket .match-row .tool-btn{width:100%;min-height:46px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:#1b2d43;border-color:#46617c}
+.prediction-bracket .match-row .tool-btn.primary{background:linear-gradient(100deg,#a94718,#14577c);border-color:#ffad8b;color:#fff;box-shadow:0 0 12px #29baff25}
+.prediction-bracket .match-row .tool-btn:disabled{opacity:.72}
+.prediction-save-row{justify-content:flex-start;margin-top:12px}
+.prediction-save-row #pickProgress{font-weight:800}
+.prediction-standings{overflow-x:auto}
+.prediction-standings table{width:100%;border-collapse:collapse}
+.prediction-standings th,.prediction-standings td{text-align:left;padding:10px 8px;border-bottom:1px solid #29445e}
+.prediction-standings th{color:#8ed7ff;font-size:.76rem;text-transform:uppercase}
+.prediction-standings td:last-child,.prediction-standings th:last-child{text-align:right}
+.prediction-standings td:nth-last-child(2){font-weight:950;color:#fff}
+.prediction-rank{color:#ffad8b;font-weight:950}
+#predictionAccountStatus{margin:12px 0}
+#predictionStatus{margin:8px 0}
+@media(max-width:600px){.prediction-bracket{grid-template-columns:1fr}.prediction-standings th,.prediction-standings td{padding:8px 5px;font-size:.84rem}}
+
 .tool-note{font-size:.78rem;color:#9eafc4;line-height:1.5;margin-top:18px}
 .kick-activity-box{padding:0;overflow:hidden}
 .kick-activity-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;list-style:none;cursor:pointer;padding:17px 20px;color:#d9efff;font-weight:900;letter-spacing:.04em}
@@ -386,16 +415,21 @@ body:has(#randomizer.active){
 
   <section class="page" id="predictions" role="tabpanel">
     <div class="heading"><h2>BRACKET PREDICTIONS</h2><p>Can chat call the whole tournament?</p></div>
-    <div class="panel">
-      <h3>Make your tournament picks</h3>
-      <p class="muted">Sign in with Kick, predict every matchup, and save one bracket per account. Each correct completed game earns 1 point. You can update your picks until guesses close or the tournament starts.</p>
+    <div class="panel prediction-panel">
+      <div class="prediction-title-row">
+        <h3>🎯 YOUR PREDICTIONS</h3>
+        <div class="prediction-tools"><button class="tool-btn danger" id="clearAllPicks" hidden>🗑️ CLEAR ALL GUESSES</button><span id="lockStatus" class="prediction-pill open">PICKS OPEN</span></div>
+      </div>
       <p id="predictionAccountStatus" class="tool-status" aria-live="polite">Checking your Kick sign-in…</p>
+      <div id="loginNotice" class="prediction-empty" hidden>You can browse the bracket, but you need to sign in with Kick on Daniel’s main website before submitting. If you're already signed in there, return here without signing in again.</div>
+      <p id="instructions" class="muted">Choose who you think will win each matchup. Your picks can be changed until guesses close or the tournament starts.</p>
       <p id="predictionStatus" class="tool-status" aria-live="polite">Waiting for a tournament bracket.</p>
-      <div id="predictionEditor" class="bracket-view"></div>
-      <div class="tool-actions"><button class="tool-btn primary" id="submitPicks" disabled>SAVE MY BRACKET GUESSES</button><button class="tool-btn danger" id="clearAllPicks">🗑️ CLEAR ALL GUESSES</button></div>
+      <div id="predictionEditor" class="bracket-view prediction-bracket"><div class="prediction-empty">Loading the tournament bracket…</div></div>
+      <div class="prediction-save-row"><button class="tool-btn primary" id="submitPicks" disabled>💾 SAVE MY BRACKET</button><span id="pickProgress" class="muted"></span></div>
       <div class="tool-divider"></div>
-      <h3>Prediction standings</h3>
-      <div id="predictionStandings" class="tool-list"><p class="muted">No predictions submitted yet.</p></div>
+      <h3>🏆 PREDICTION LEADERBOARD</h3>
+      <p class="muted">1 point for every correct winner. Scores update automatically as tournament results are saved.</p>
+      <div id="predictionStandings" class="prediction-standings"><div class="prediction-empty">No predictions submitted yet. Be the first to make your picks!</div></div>
     </div>
   </section>
 
