@@ -193,7 +193,7 @@
     const status = document.getElementById('predictionStatus');
     const submit = document.getElementById('submitPicks');
     const clear = document.getElementById('clearAllPicks');
-    const clearMine = document.getElementById('clearMyPicks');
+    const clearPredictions = document.getElementById('clearAllPredictions');
     const lock = document.getElementById('lockStatus');
     const instructions = document.getElementById('instructions');
     const progressLabel = document.getElementById('pickProgress');
@@ -208,9 +208,11 @@
       clear.hidden = !authorized;
       clear.style.setProperty('display', authorized ? 'inline-flex' : 'none', 'important');
     }
-    if (clearMine) {
-      clearMine.hidden = !viewer;
-      clearMine.style.setProperty('display', viewer ? 'inline-flex' : 'none', 'important');
+    if (clearPredictions) {
+      const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
+      const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
+      clearPredictions.hidden = !authorized;
+      clearPredictions.style.setProperty('display', authorized ? 'inline-flex' : 'none', 'important');
     }
     if (lock) {
       lock.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'PICKS OPEN');
@@ -408,25 +410,27 @@
     }
   });
 
-  const clearMine = document.getElementById('clearMyPicks');
-  if (clearMine) clearMine.addEventListener('click', async () => {
-    if (!viewer || !getKickSession()) return;
-    if (!confirm('Clear only your saved bracket picks? Your leaderboard entry and everyone else’s picks will stay unchanged.')) return;
-    clearMine.disabled = true;
+  const clearPredictions = document.getElementById('clearAllPredictions');
+  if (clearPredictions) clearPredictions.addEventListener('click', async () => {
+    const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
+    const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
+    if (!authorized || !getKickSession()) return;
+    if (!confirm('Clear ALL saved bracket predictions in YOUR PREDICTIONS? The prediction leaderboard, tournament bracket, results, and payouts will stay unchanged.')) return;
+    clearPredictions.disabled = true;
     try {
-      const response = await fetch(API + '/clear-mine', { method: 'POST', headers: authHeaders(), body: '{}' });
+      const response = await fetch(API + '/clear-all-picks', { method: 'POST', headers: authHeaders(), body: '{}' });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not clear your bracket picks.');
+      if (!response.ok) throw new Error(result.error || 'Could not clear saved bracket predictions.');
       draft = null;
       draftDirty = false;
       const status = document.getElementById('predictionStatus');
-      if (status) status.textContent = result.message || 'Your saved picks have been cleared.';
+      if (status) status.textContent = result.message || 'All saved bracket predictions have been cleared.';
       await loadPredictions();
     } catch (error) {
       const status = document.getElementById('predictionStatus');
-      if (status) status.textContent = error.message || 'Could not clear your bracket picks.';
+      if (status) status.textContent = error.message || 'Could not clear saved bracket predictions.';
     } finally {
-      clearMine.disabled = false;
+      clearPredictions.disabled = false;
     }
   });
 
@@ -435,7 +439,7 @@
     const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
     const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
     if (!authorized || !getKickSession()) return;
-    if (!confirm('Clear only the prediction leaderboard and scores? Everyone’s saved bracket picks will stay unchanged. The actual tournament bracket and payouts will also stay untouched.')) return;
+    if (!confirm('Clear only the prediction leaderboard and scores? Saved picks in YOUR PREDICTIONS will stay unchanged. The actual tournament bracket and payouts will also stay untouched.')) return;
     clear.disabled = true;
     try {
       const response = await fetch(API + '/clear-all', { method: 'POST', headers: authHeaders(), body: '{}' });
