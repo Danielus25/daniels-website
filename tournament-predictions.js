@@ -482,8 +482,13 @@
     };
   }
 
-  loadPredictions();
+  // Paint the locally saved tournament bracket immediately so the page never
+  // sits on the loading placeholder while the predictions API responds.
+  const localRounds = buildDraftRounds();
+  if (localRounds.length) draft = { rounds: localRounds };
+  renderPredictions();
   renderDanielCurrentMatch();
+  loadPredictions();
   const poll = window.setInterval(() => {
     if (document.visibilityState === 'visible') loadPredictions();
   }, 12000);
