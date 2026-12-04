@@ -105,7 +105,24 @@
       }
       if (typeof result.locked === 'boolean') { settings.locked = result.locked; tourneyState.guessesLocked = result.locked; }
       renderPredictions();
-      return true;
+      let chatSent = null, chatError = null;
+      if (typeof patch.enabled === 'boolean') {
+        const content = patch.enabled
+          ? '🧠 TOURNAMENT BRACKET GUESSES ARE NOW OPEN! Head to https://danielus25.github.io/daniels-website/#predictions to submit your bracket predictions before the tournament starts! 🎯'
+          : '🧠 TOURNAMENT BRACKET GUESSES ARE NOW CLOSED! No more picks can be submitted. Good luck to everyone who entered! 🏆';
+        try {
+          const chatResponse = await fetch('https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt/tournament-chat', {
+            method: 'POST', headers: authHeaders(), body: JSON.stringify({ content })
+          });
+          const chatResult = await chatResponse.json().catch(() => ({}));
+          chatSent = chatResponse.ok && chatResult.chatSent === true;
+          chatError = chatResult.chatError || chatResult.error || (chatSent ? null : 'Kick chat did not confirm the announcement.');
+        } catch (chatFailure) {
+          chatSent = false;
+          chatError = chatFailure.message || 'Kick chat announcement failed.';
+        }
+      }
+      return { ok: true, chatSent, chatError };
     } catch (error) {
       const status = document.getElementById('predictionStatus');
       if (status) status.textContent = error.message || 'Could not update bracket guesses.';
