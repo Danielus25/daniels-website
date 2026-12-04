@@ -155,7 +155,12 @@
   }
 
   function buildDraftRounds() {
-    const first = sharedBracket?.rounds?.[0] || tourneyState.rounds?.[0] || [];
+    // A cleared prediction-only bracket must stay blank even while the actual
+    // Tournament tab still has its own players and rounds.
+    if (sharedBracket?._prediction_page_cleared === true) return [];
+    const first = sharedBracket
+      ? (Array.isArray(sharedBracket.rounds) ? (sharedBracket.rounds[0] || []) : [])
+      : (tourneyState.rounds?.[0] || []);
     if (!first.length) return [];
     const old = draft?.rounds || [];
     const rounds = [first.map((match, index) => ({
@@ -362,7 +367,7 @@
         tourneyState = { ...tourneyState, ...sharedBracket, guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt };
         try { localStorage.setItem('danielus25_tournament_preview_v2', JSON.stringify(tourneyState)); } catch {}
         if (typeof renderTourney === 'function') renderTourney();
-      } else if (window.kickDashboardAuthorized && hasLocalBracket) {
+      } else if (window.kickDashboardAuthorized && hasLocalBracket && sharedBracket?._prediction_page_cleared !== true) {
         await publishBracket(false);
       }
 
@@ -415,17 +420,21 @@
     const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
     const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
     if (!authorized || !getKickSession()) return;
-    if (!confirm('Clear ALL saved bracket predictions in YOUR PREDICTIONS? The prediction leaderboard, tournament bracket, results, and payouts will stay unchanged.')) return;
+    if (!confirm('Clear the names and games from the Bracket Guesses matchups only? This will NOT change the Tournament tab, its players, results, or payouts. The prediction leaderboard will stay unchanged.')) return;
     clearPredictions.disabled = true;
     try {
       const response = await fetch(API + '/clear-all-picks', { method: 'POST', headers: authHeaders(), body: '{}' });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not clear saved bracket predictions.');
+      if (!response.ok) throw new Error(result.error || 'Could not clear the Bracket Guesses matchups.');
       draft = null;
       draftDirty = false;
+      sharedBracket = result.bracket || { _prediction_page_cleared: true, rounds: [], players: [] };
+      sharedBracketUpdatedAt = result.updated_at || new Date().toISOString();
+      lastSyncFingerprint = '';
+      lastLineupFingerprint = lineupFingerprint(sharedBracket);
       const status = document.getElementById('predictionStatus');
-      if (status) status.textContent = result.message || 'All saved bracket predictions have been cleared.';
-      await loadPredictions();
+      if (status) status.textContent = result.message || 'Bracket Guesses matchups cleared. The Tournament tab was not changed.';
+      renderPredictions();
     } catch (error) {
       const status = document.getElementById('predictionStatus');
       if (status) status.textContent = error.message || 'Could not clear saved bracket predictions.';
