@@ -145,7 +145,11 @@
 
   function displayName(slot) {
     if (!slot) return 'TBD';
-    return typeof tournamentSlotDisplay === 'function' ? tournamentSlotDisplay(slot) : String(slot);
+    const match = String(slot).match(/^Player (\\d+)$/);
+    if (!match) return String(slot);
+    const player = typeof tournamentSlotPlayer === 'function' ? tournamentSlotPlayer(slot) : null;
+    const name = player && typeof tournamentPlayerLabel === 'function' ? tournamentPlayerLabel(player) : '';
+    return name ? 'Player ' + match[1] + ' · @' + name : 'Player ' + match[1];
   }
 
   function buildDraftRounds() {
@@ -193,6 +197,8 @@
     const loginNotice = document.getElementById('loginNotice');
     if (!editor || !standings || !status || !submit) return;
 
+    // Rebuild the bracket from scratch on every refresh or pick, never append duplicate rounds.
+    editor.replaceChildren();
     if (clear) clear.hidden = !window.kickDashboardAuthorized;
     if (lock) {
       lock.textContent = settings.locked ? 'PREDICTIONS LOCKED' : (!settings.enabled ? 'GUESSES CLOSED' : 'PICKS OPEN');
@@ -231,14 +237,12 @@
     }
 
     status.textContent = settings.locked
-      ? 'The tournament has started. Bracket guesses are locked.'
+      ? 'Predictions are locked because the tournament has started.'
       : (!settings.enabled
-        ? 'Bracket guesses are currently closed by the organizer.'
+        ? 'Predictions are currently closed.'
         : (sessionNeedsRefresh
-          ? 'Your saved Kick login is showing in the header, but the predictions service cannot verify it yet.'
-          : (!viewer
-            ? 'Sign in with Kick on Daniel’s website to submit your bracket guesses.'
-            : 'Choose a winner in every matchup, then save your picks. You can update them until guesses close or the tournament starts.')));
+          ? 'The predictions service could not verify your Kick login.'
+          : (!viewer ? 'Sign in with Kick to submit your picks.' : '')));
 
     const rounds = buildDraftRounds();
     if (!rounds.length) {
