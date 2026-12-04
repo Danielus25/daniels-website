@@ -13,8 +13,15 @@
   let draftDirty = false;
   let sessionNeedsRefresh = false;
 
-  const authHeaders = () => kickSession
-    ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + kickSession }
+  // The independent header session keeper publishes its verified token here.
+  // Fall back to the main page's shared lexical variables when available.
+  const getKickSession = () => window.danielKickSession ||
+    (typeof getKickSession() !== 'undefined' ? getKickSession() : '');
+  const getCurrentKickUser = () => window.danielKickUser ||
+    (typeof getCurrentKickUser() !== 'undefined' ? getCurrentKickUser() : null);
+
+  const authHeaders = () => getKickSession()
+    ? { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getKickSession() }
     : { 'Content-Type': 'application/json' };
 
   function bracketPayload() {
@@ -37,14 +44,14 @@
   }
 
   function queuePredictionBracketSync(reset = false) {
-    if (!window.kickDashboardAuthorized || !kickSession) return;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => publishBracket(reset), 450);
   }
   window.queuePredictionBracketSync = queuePredictionBracketSync;
 
   async function publishBracket(reset = false) {
-    if (!window.kickDashboardAuthorized || !kickSession) return false;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return false;
     const bracket = bracketPayload();
     const fingerprint = JSON.stringify(bracket);
     const currentLineupFingerprint = lineupFingerprint(bracket);
@@ -75,7 +82,7 @@
   }
 
   async function setPredictionSettings(patch) {
-    if (!window.kickDashboardAuthorized || !kickSession) return false;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return false;
     try {
       const response = await fetch(API + '/settings', {
         method: 'POST',
@@ -257,7 +264,7 @@
     try {
       const response = await fetch(API + '/snapshot', {
         cache: 'no-store',
-        headers: kickSession ? { Authorization: 'Bearer ' + kickSession } : {}
+        headers: getKickSession() ? { Authorization: 'Bearer ' + getKickSession() } : {}
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not load bracket guesses.');
@@ -273,9 +280,9 @@
       leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
       let cachedUser = null;
       try { cachedUser = JSON.parse(localStorage.getItem('danielus25_kick_user') || 'null'); } catch {}
-      sessionNeedsRefresh = !!kickSession && !data.signed_in;
-      viewer = kickSession && data.signed_in && (currentKickUser || cachedUser)
-        ? { id: (currentKickUser || cachedUser).user_id, name: (currentKickUser || cachedUser).name }
+      sessionNeedsRefresh = !!getKickSession() && !data.signed_in;
+      viewer = getKickSession() && data.signed_in && (getCurrentKickUser() || cachedUser)
+        ? { id: (getCurrentKickUser() || cachedUser).user_id, name: (getCurrentKickUser() || cachedUser).name }
         : null;
 
       if (!draftDirty) {
@@ -339,7 +346,7 @@
 
   const clear = document.getElementById('clearAllPicks');
   if (clear) clear.addEventListener('click', async () => {
-    if (!window.kickDashboardAuthorized || !kickSession) return;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return;
     if (!confirm('Clear every submitted bracket guess and reset the prediction leaderboard? The actual tournament bracket and saved payouts will stay untouched.')) return;
     clear.disabled = true;
     try {
@@ -361,7 +368,7 @@
 
   const toggle = document.getElementById('toggleGuesses');
   if (toggle) toggle.onclick = async () => {
-    if (!window.kickDashboardAuthorized || !kickSession) {
+    if (!window.kickDashboardAuthorized || !getKickSession()) {
       const status = document.getElementById('organizerStatus');
       if (status) status.textContent = 'Sign in with an authorized Kick account to manage bracket guesses.';
       return;
@@ -381,7 +388,7 @@
 
   const start = document.getElementById('startNextMatch');
   if (start) start.onclick = () => {
-    if (!window.kickDashboardAuthorized || !kickSession) return;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return;
     for (let ri = 0; ri < tourneyState.rounds.length; ri++) {
       const mi = tourneyState.rounds[ri].findIndex(match =>
         !match.winner && tournamentSlotPlayer(match.a) && tournamentSlotPlayer(match.b)
@@ -402,7 +409,7 @@
   };
 
   window.resetTournamentPredictions = async () => {
-    if (!window.kickDashboardAuthorized || !kickSession) return;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return;
     await setPredictionSettings({ enabled: true, locked: false });
     await publishBracket(true);
     draft = null;
