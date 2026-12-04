@@ -2078,10 +2078,15 @@ window.addEventListener('hashchange',()=>{
   }
   function clearSession(){
     session='';user=null;
+    window.danielKickSession='';
+    window.danielKickUser=null;
     try{localStorage.removeItem('danielus25_kick_session');localStorage.removeItem('danielus25_kick_user');}catch(e){}
   }
   function paint(account){
     user=account||null;
+    // Share the verified session with page modules, including predictions.
+    window.danielKickSession=session||'';
+    window.danielKickUser=user;
     button.disabled=false;
     button.textContent=user?'SIGNED IN · '+String(user.name||'Kick user'):'SIGN IN WITH KICK';
     button.setAttribute('aria-label',user?'Sign out of Kick account '+String(user.name||'Kick user'):'Sign in with Kick');
