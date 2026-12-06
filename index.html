@@ -646,7 +646,7 @@ body:has(#randomizer.active){
         <div class="giveaway-heading-row"><h3>🏆 WINNERS</h3><button class="tool-btn danger" id="clearGiveawayWinners" type="button">CLEAR</button></div>
         <div id="giveawayWinners" class="tool-list"><div class="empty-state">No winners yet.</div></div>
       </div>
-      <p class="tool-note">Live entries are collected from Kick chat, one entry per Kick account. Subscriber odds, inactivity cleanup, winner claim timers, and chat announcements are handled through Daniel's separate backend. Kick webhooks must be enabled for the Daniel app with the webhook URL shown in the setup instructions.</p>
+      <p class="tool-note">Live entries are collected from Kick chat, one entry per Kick account. In Kick Account Settings → Developer → Daniel's app, turn Webhooks ON and set the webhook URL to https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/kick-webhooks.</p>
     </div>
   </section>
 
@@ -2069,7 +2069,7 @@ function renderGiveaway(){
 $('saveGiveawayKeyword').onclick=async()=>{
  const word=$('giveawayKeyword').value.trim().replace(/^!/,'');
  if(!word){$('giveawayEntryStatus').textContent='Enter a keyword first.';return;}
- try{const result=await giveawayRequest('giveaway-settings',{keyword:word});if(result.state)applySharedGiveawayState({state:result.state,entries:giveaway.entries.map(x=>({id:x.id,kick_user_id:x.userId,username:x.name,is_subscriber:x.subscriber,last_activity_at:x.lastActive})),winners:[]});$('giveawayEntryStatus').textContent='Entry keyword saved: '+word;}
+ try{await giveawayRequest('giveaway-settings',{keyword:word});await loadSharedGiveawayState();$('giveawayEntryStatus').textContent='Entry keyword saved: '+word;}
  catch(error){$('giveawayEntryStatus').textContent=error.message;}
 };
 $('giveawayToggle').onclick=async()=>{
