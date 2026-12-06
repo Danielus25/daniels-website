@@ -875,17 +875,12 @@ async function loadDashboardPresence(){
     status.textContent=accounts.length+' accounts · '+active+' currently signed in. List refreshes automatically while this dashboard is open.';
     roster.replaceChildren();
     if(!accounts.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No sign-in history yet.';roster.append(empty);return;}
-    accounts.forEach(account=>{
+    accounts.forEach((account,index)=>{
       const row=document.createElement('div');
       row.style.cssText='display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line,rgba(255,255,255,.12))';
-      if(account.profile_picture){
-        const img=document.createElement('img');img.src=account.profile_picture;img.alt='';img.width=42;img.height=42;
-        img.style.cssText='width:42px;height:42px;border-radius:50%;object-fit:cover';row.append(img);
-      }else{
-        const avatar=document.createElement('div');avatar.textContent='👤';avatar.style.cssText='width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08)';row.append(avatar);
-      }
+      const avatar=document.createElement('div');avatar.textContent='👤';avatar.style.cssText='width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08)';row.append(avatar);
       const info=document.createElement('div');info.style.cssText='min-width:0;flex:1';
-      const name=document.createElement('strong');name.textContent=String(account.username||'Kick user');info.append(name);
+      const name=document.createElement('strong');name.textContent=String(account.user_id||'')==='74981535'?'Daniel organizer account':'Additional authorized organizer';info.append(name);
       const details=document.createElement('p');details.className='muted';details.style.cssText='margin:3px 0 0;font-size:.82rem';
       details.textContent='First sign-in: '+formatKickDate(account.first_signed_in_at)+' · Last active: '+formatKickDate(account.last_active_at);
       info.append(details);row.append(info);
