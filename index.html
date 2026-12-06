@@ -2105,11 +2105,11 @@ function cozyMultiplier(b){const cost=Number(b.spinCost||0);return cost>0?Number
 // Publish manager state to Daniel's project so OBS browser sources can read it.
 let obsPublishTimer=null,obsPublishBusy=false,obsPublishAgain=false,obsSnapshotPollBusy=false,obsLocalDirty=false,obsLastAppliedAt=0;
 function publishObsSnapshot(){
+ const activeKickSession=window.danielKickSession||kickSession||'';
+ if(!activeKickSession||!window.kickDashboardAuthorized)return;
  obsLocalDirty=true;
  if(obsPublishTimer)clearTimeout(obsPublishTimer);
  obsPublishTimer=setTimeout(async()=>{
-  const activeKickSession=window.danielKickSession||kickSession||'';
-  if(!activeKickSession||!window.kickDashboardAuthorized)return;
   if(obsPublishBusy){obsPublishAgain=true;return;}
   obsPublishBusy=true;
   try{
