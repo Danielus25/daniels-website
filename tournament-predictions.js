@@ -39,7 +39,10 @@
       players: tourneyState.bracketPlayers || [],
       rounds: tourneyState.rounds || [],
       results: tourneyState.results || [],
-      activeMatch: tourneyState.activeMatch || null
+      activeMatch: tourneyState.activeMatch || null,
+      ...(Array.isArray(tourneyState.bracketPlayers) && tourneyState.bracketPlayers.length === 0
+        ? { _prediction_page_cleared: true }
+        : {})
     };
   }
 
@@ -377,22 +380,41 @@
         else draft = null;
       }
 
+      const remoteWasCleared = sharedBracket?._prediction_page_cleared === true;
       const hasRemoteBracket = Array.isArray(sharedBracket?.rounds) && sharedBracket.rounds.length > 0;
       const hasLocalBracket = Array.isArray(tourneyState.bracketPlayers) && tourneyState.bracketPlayers.length > 0;
       const hasLocalEdit = !!tourneyState.updatedAt;
       const localDirty = !!tourneyState.bracketSyncPending;
       const localUpdatedAt = Date.parse(tourneyState.updatedAt || '') || 0;
       const remoteUpdatedAt = Date.parse(sharedBracketUpdatedAt || '') || 0;
-      // An organizer's pending local edit (especially an intentional empty
-      // player list) must win over a stale shared snapshot. Otherwise polling
-      // can resurrect players immediately after they are removed.
-      const remoteIsNewer = hasRemoteBracket && !localDirty && (!hasLocalEdit || remoteUpdatedAt > localUpdatedAt);
-      if (hasRemoteBracket && (!window.kickDashboardAuthorized || remoteIsNewer)) {
-        tourneyState = { ...tourneyState, ...sharedBracket, players: Array.isArray(tourneyState.players) ? tourneyState.players : [], bracketPlayers: Array.isArray(sharedBracket.players) ? sharedBracket.players : [], guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt, bracketSyncPending: false };
+      // A server-side clear is authoritative. It must not be mistaken for a
+      // missing bracket, or stale browser storage can republish old players.
+      if (remoteWasCleared) {
+        tourneyState = {
+          ...tourneyState,
+          ...sharedBracket,
+          players: Array.isArray(tourneyState.players) ? tourneyState.players : [],
+          bracketPlayers: [],
+          rounds: [],
+          results: [],
+          activeMatch: null,
+          guessesOn: settings.enabled,
+          guessesLocked: settings.locked,
+          updatedAt: sharedBracketUpdatedAt,
+          bracketSyncPending: false
+        };
         try { localStorage.setItem('danielus25_tournament_preview_v2', JSON.stringify(tourneyState)); } catch {}
         if (typeof renderTourney === 'function') renderTourney();
-      } else if (window.kickDashboardAuthorized && (hasLocalBracket || hasLocalEdit || localDirty) && sharedBracket?._prediction_page_cleared !== true) {
-        await publishBracket(false);
+      } else {
+        // An organizer's pending local edit must win over an older shared snapshot.
+        const remoteIsNewer = hasRemoteBracket && !localDirty && (!hasLocalEdit || remoteUpdatedAt > localUpdatedAt);
+        if (hasRemoteBracket && (!window.kickDashboardAuthorized || remoteIsNewer)) {
+          tourneyState = { ...tourneyState, ...sharedBracket, players: Array.isArray(tourneyState.players) ? tourneyState.players : [], bracketPlayers: Array.isArray(sharedBracket.players) ? sharedBracket.players : [], guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt, bracketSyncPending: false };
+          try { localStorage.setItem('danielus25_tournament_preview_v2', JSON.stringify(tourneyState)); } catch {}
+          if (typeof renderTourney === 'function') renderTourney();
+        } else if (window.kickDashboardAuthorized && (hasLocalBracket || hasLocalEdit || localDirty) && !remoteWasCleared) {
+          await publishBracket(false);
+        }
       }
 
       if (typeof renderTourney === 'function') renderTourney();
@@ -534,12 +556,16 @@
   };
 
   window.resetTournamentPredictions = async () => {
-    if (!window.kickDashboardAuthorized || !getKickSession()) return;
+    if (!window.kickDashboardAuthorized || !getKickSession()) return false;
     await setPredictionSettings({ enabled: true, locked: false });
-    await publishBracket(true);
+    // Force an immediate write, including the explicit cleared marker when
+    // bracketPlayers is empty, so a refresh cannot restore the old lineup.
+    const published = await publishBracket(true);
+    if (!published) return false;
     draft = null;
     draftDirty = false;
     await loadPredictions();
+    return true;
   };
 
   // Keep the shared bracket current when a match winner is selected manually.
