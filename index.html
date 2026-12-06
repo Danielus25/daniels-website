@@ -1132,6 +1132,7 @@ function renderTourney(){
         const row=document.createElement('div');row.className='match-row'+(match.preview?' preview-match':'');
         const matchTitle=document.createElement('strong');matchTitle.textContent='Match '+(mi+1);row.append(matchTitle);
         [match.a,match.b].forEach((name,side)=>{
+          const payoutKey=side===0?'a':'b';
           const isBye=name==='BYE';
           const player=tournamentSlotPlayer(name);
           const competitor=document.createElement('div');competitor.className='tournament-match-player';
@@ -1203,10 +1204,10 @@ function renderTourney(){
 
             const payouts=match.payouts&&typeof match.payouts==='object'?match.payouts:(match.payouts={});
             const payoutLabel=document.createElement('label');payoutLabel.className='slot-field-label';payoutLabel.textContent='Game payout ($)';
-            const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';payoutInput.value=payouts[side]??'';payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
+            const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';payoutInput.value=payouts[payoutKey]??'';payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
             payoutLabel.append(payoutInput);competitor.append(payoutLabel);
             const savePayout=document.createElement('button');savePayout.type='button';savePayout.className='tool-btn primary';savePayout.textContent='SAVE PAYOUT';
-            savePayout.onclick=()=>saveTournamentMatchPayout(ri,mi,side,payoutInput);
+            savePayout.onclick=()=>saveTournamentMatchPayout(ri,mi,payoutKey,payoutInput);
             competitor.append(savePayout);
             const multiplier=document.createElement('small');multiplier.className='muted tournament-x-value';
             const savedPayout=String(payouts[side]??'').trim(),buyInForX=tournamentPlayerBuyIn(player);
