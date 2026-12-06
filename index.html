@@ -651,6 +651,8 @@ body:has(#randomizer.active){
   <footer class="footer">© <span id="year"></span> Danielus25 · All rights reserved</footer>
 </main>
 <script>
+// Keep all site actions immediate without native confirmation popups.
+window.confirm=()=>true;
 /* Always open the site at the top, including browser refresh and back/forward restores. */
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('pageshow', function(){
@@ -766,11 +768,11 @@ document.addEventListener('click',async function(event){
       saveTourneyState();renderTourney();
       if(status)status.textContent='Your saved tournament bracket has been restored.';
     }else if(button.id==='removeSavedPlayers'){
-      
+      if(!confirm('Remove the saved player list?'))return;
       tourneyState.savedPlayers=[];saveTourneyState();
       if(status)status.textContent='Saved players removed.';
     }else if(button.id==='removeBracketPlayers'){
-      
+      if(!confirm('Remove all current bracket players?'))return;
       tourneyState.players=[];tourneyState.rounds=[];tourneyState.results=[];
       saveTourneyState();renderTourney();
     }
@@ -941,7 +943,7 @@ async function restoreKickSession(){
 kickSignInButton?.addEventListener('click',async(event)=>{
   event.preventDefault();
   if(kickSession&&currentKickUser){
-    
+    if(!window.confirm('Are you sure you want to sign out of Kick?'))return;
     const oldSession=kickSession;
     try{await fetch(KICK_AUTH_URL+'/logout',{method:'POST',headers:{Authorization:'Bearer '+oldSession}});}catch(error){}
     clearKickSession();
@@ -1033,7 +1035,7 @@ function renderTourney(){
     const add=document.createElement('button');add.type='button';add.className='tool-btn primary';add.textContent='ADD';
     add.title='Add the current player list to the tournament bracket';
     add.onclick=()=>{
-      
+      if(tourneyState.rounds.length&&!confirm('Rebuild the bracket using the current player list? This will reset match progress.'))return;
       tourneyState.rounds=[buildTournamentFirstRound()];
       tourneyState.results=[];
       tourneyState.activeMatch=null;
@@ -1378,7 +1380,7 @@ $('restorePlayers').onclick=async()=>{
   saveTourneyState();renderTourney();if(!tourneyState.open)await publishTournamentConfig();$('queueImportStatus').textContent=tourneyState.open?'Your saved tournament bracket has been restored.':'Your saved bracket is full, so Tournament entries have automatically CLOSED.';
 };
 $('removeSavedPlayers').onclick=()=>{
-  tourneyState.savedPlayers=[];saveTourneyState();$('queueImportStatus').textContent='Saved players removed.';
+  if(!confirm('Remove the saved player list?'))return;tourneyState.savedPlayers=[];saveTourneyState();$('queueImportStatus').textContent='Saved players removed.';
 };
 $('toggleTourneyEntries').onclick=async()=>{
   const previousState=!!tourneyState.open;
@@ -1408,7 +1410,7 @@ $('toggleTourneyEntries').onclick=async()=>{
 };
 $('shufflePlayers').onclick=()=>{
   if(tourneyState.players.length<2){alert('Add at least two players first.');return;}
-  
+  if(tourneyState.rounds.length&&!confirm('Replace the current bracket?'))return;
   tourneyState.savedPlayers=JSON.parse(JSON.stringify(tourneyState.players));
   for(let i=tourneyState.players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tourneyState.players[i],tourneyState.players[j]]=[tourneyState.players[j],tourneyState.players[i]];}
   tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];saveTourneyState();renderTourney();
@@ -1435,12 +1437,12 @@ $('startNextMatch').onclick=async()=>{
 };
 $('printBracket').onclick=()=>window.print();
 $('saveBracket').onclick=()=>{tourneyState.savedPlayers=JSON.parse(JSON.stringify(tourneyState.players));saveTourneyState();$('organizerStatus').textContent='Tournament bracket saved in this browser.';};
-$('removeBracketPlayers').onclick=()=>{tourneyState.players=[];tourneyState.rounds=[];tourneyState.results=[];saveTourneyState();renderTourney();};
+$('removeBracketPlayers').onclick=()=>{if(!confirm('Remove all current bracket players?'))return;tourneyState.players=[];tourneyState.rounds=[];tourneyState.results=[];saveTourneyState();renderTourney();};
 $('removeBracketPlayersSecondary').onclick=()=>$('removeBracketPlayers').click();
-$('clearWinners').onclick=()=>{tourneyState.results=[];tourneyState.activeMatch=null;tourneyState.rounds=tourneyState.rounds.map(r=>r.map(m=>({...m,winner:'',payouts:{}})));saveTourneyState();renderTourney();};
+$('clearWinners').onclick=()=>{if(!confirm('Clear all saved tournament winners and payouts? Player names and bracket positions will stay in place.'))return;tourneyState.results=[];tourneyState.activeMatch=null;tourneyState.rounds=tourneyState.rounds.map(r=>r.map(m=>({...m,winner:'',payouts:{}})));saveTourneyState();renderTourney();};
 $('newTournament').onclick=()=>$('clearTourney').click();
 $('clearTourney').onclick=async()=>{
-  
+  if(!confirm('Clear players and start a new tournament?'))return;
   const keepLimit=tourneyState.limit;tourneyState={name:'',limit:keepLimit,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],savedPlayers:[],rounds:[],results:[],activeMatch:null};saveTourneyState();renderTourney();if(typeof window.resetTournamentPredictions==='function')await window.resetTournamentPredictions();
   if(kickSession&&window.kickDashboardAuthorized){try{const response=await fetch(BONUS_HUNT_API_URL+'/tournament-slots/clear',{method:'POST',headers:{Authorization:'Bearer '+kickSession}});if(!response.ok)throw new Error('Could not clear pending Tournament slot requests.');$('queueImportStatus').textContent='Tournament reset. Pending REG/SUPER slot requests cleared.';}catch(error){$('queueImportStatus').textContent=error.message;}}
 };
@@ -1654,18 +1656,18 @@ function escapeBonus(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;'
 $('refreshBonus').onclick=renderBonusHunt;
 $('startHunt').onclick=()=>{if(bonusState.hunt){alert('End the current hunt before starting another.');return;}const name=$('huntName').value.trim()||'Bonus Hunt',balance=Number($('startingBalanceInput').value);if($('startingBalanceInput').value.trim()===''||!Number.isFinite(balance)||balance<0){alert('Enter a valid starting balance.');return;}bonusState.hunt={name,startingBalance:balance,startedAt:new Date().toISOString()};bonusState.entries=[];$('finalBalanceInput').value='';saveBonusState();renderBonusHunt();};
 $('endHunt').onclick=()=>{if(!bonusState.hunt)return;const entered=$('finalBalanceInput').value.trim(),finalBalance=entered===''?bonusPayoutTotal():Number(entered);if(!Number.isFinite(finalBalance)||finalBalance<0){alert('Enter a valid final bankroll balance.');return;}const completed={name:bonusState.hunt.name,startedAt:bonusState.hunt.startedAt,endedAt:new Date().toISOString(),startingBalance:bonusState.hunt.startingBalance,finalBalance,count:bonusState.entries.length,totalPayout:bonusPayoutTotal(),entries:JSON.parse(JSON.stringify(bonusState.entries))};bonusState.past.unshift(completed);bonusState.hunt=null;saveBonusState();renderBonusHunt();if(typeof renderBalanceGame==='function')renderBalanceGame();if(typeof syncCompletedBonusHunt==='function')syncCompletedBonusHunt(completed);};
-$('clearBonuses').onclick=()=>{bonusState.entries=[];saveBonusState();renderBonusHunt();};
+$('clearBonuses').onclick=()=>{if(!confirm('Clear all bonuses from the current hunt?'))return;bonusState.entries=[];saveBonusState();renderBonusHunt();};
 $('bonusDuplicateToggle').onclick=async()=>{const next=!bonusState.duplicateCalls;$('bonusQueueActionMessage').textContent='Saving duplicate-call setting…';try{await saveSharedBonusSettings({duplicate_calls:next});$('bonusQueueActionMessage').textContent='Duplicate calls '+(next?'enabled':'disabled')+'.';}catch(error){$('bonusQueueActionMessage').textContent=error.message;await loadSharedBonusState();}};
 $('bonusQueueToggle').onclick=async()=>{const next=!bonusState.queueOn;$('bonusQueueActionMessage').textContent='Saving Bonus Hunt slot-call setting…';try{await saveSharedBonusSettings({queue_enabled:next});if(next){cozyQueueState.queueOn=false;saveCozyQueueState();renderCozyQueue();}$('bonusQueueActionMessage').textContent='Bonus Hunt slot calls '+(next?'turned ON':'turned OFF')+'.';}catch(error){$('bonusQueueActionMessage').textContent=error.message;await loadSharedBonusState();}};
 $('saveBonusCallLimit').onclick=async()=>{const limit=Math.max(1,Math.min(10,Number($('bonusCallLimit').value)||1));$('bonusQueueActionMessage').textContent='Saving pending-call limit…';try{await saveSharedBonusSettings({max_pending_per_viewer:limit});$('adminMessage').textContent='Maximum pending calls per viewer set to '+limit+'.';$('bonusQueueActionMessage').textContent='Pending-call limit saved.';}catch(error){$('bonusQueueActionMessage').textContent=error.message;await loadSharedBonusState();}};
-$('bonusQueueClear').onclick=async()=>{$('bonusQueueActionMessage').textContent='Clearing shared queue…';try{await saveSharedBonusSettings({clear_queue:true});$('bonusQueueActionMessage').textContent='Shared Bonus Hunt queue cleared.';}catch(error){$('bonusQueueActionMessage').textContent=error.message;await loadSharedBonusState();}};
+$('bonusQueueClear').onclick=async()=>{if(!confirm('Clear the shared Bonus Hunt slot queue for everyone?'))return;$('bonusQueueActionMessage').textContent='Clearing shared queue…';try{await saveSharedBonusSettings({clear_queue:true});$('bonusQueueActionMessage').textContent='Shared Bonus Hunt queue cleared.';}catch(error){$('bonusQueueActionMessage').textContent=error.message;await loadSharedBonusState();}};
 $('cozyQueueToggle').onclick=()=>{cozyQueueState.queueOn=!cozyQueueState.queueOn;if(cozyQueueState.queueOn){bonusState.queueOn=false;saveBonusState();renderBonusHunt();}saveCozyQueueState();renderCozies();};
 $('cozyQueueClear').onclick=()=>{cozyQueueState.queue=[];saveCozyQueueState();renderCozies();};
 $('bonusQueueRefresh').onclick=async()=>{$('bonusQueueActionMessage').textContent='Refreshing shared Bonus Hunt queue…';if(await loadSharedBonusState())$('bonusQueueActionMessage').textContent='Shared Bonus Hunt queue refreshed.';};
 $('addBonus').onclick=async()=>{const viewer=$('bonusViewer').value.trim().replace(/^@/,''),game=$('bonusGame').value.trim(),type=$('bonusType').value,spinCost=Number($('bonusSpinCost').value||0),value=Number($('bonusValue').value||0);if(!game||!viewer){alert('Enter both the viewer and game name.');return;}if(!Number.isFinite(spinCost)||spinCost<0||!Number.isFinite(value)||value<0){alert('Enter valid dollar amounts.');return;}if(!bonusState.hunt){alert('Start a bonus hunt first.');return;}if(!bonusState.duplicateCalls&&bonusState.entries.some(b=>b.game.toLowerCase()===game.toLowerCase())){alert('That game is already in this hunt. Turn duplicate calls ON to allow it.');return;}const queuedItem=bonusQueueItemToRemove&&bonusQueueItemToRemove.viewer.toLowerCase()===viewer.toLowerCase()&&bonusQueueItemToRemove.game.toLowerCase()===game.toLowerCase()?{...bonusQueueItemToRemove}:null;bonusState.entries.push({viewer,game,type,spinCost,value,payout:0,opened:false});saveBonusState();$('bonusViewer').value='';$('bonusGame').value='';$('bonusSpinCost').value='';$('bonusValue').value='';bonusQueueItemToRemove=null;renderBonusHunt();if(queuedItem){$('bonusQueueActionMessage').textContent='Bonus added. Removing the request from the call queue…';try{if(!kickSession||!window.kickDashboardAuthorized)throw new Error('Sign in with an authorized organizer account to remove the call from the shared queue.');const response=await fetch(BONUS_HUNT_API_URL+'/remove-queued-slot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify(queuedItem)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not remove the request from the queue.');if(result.state)applySharedBonusState(result.state);$('bonusQueueActionMessage').textContent=result.chatSent?'Bonus added, removed from the call queue, and chat message sent!':'Bonus added and removed from the call queue. Chat message was not sent: '+(result.chatError||'Kick chat unavailable');}catch(error){$('bonusQueueActionMessage').textContent='Bonus was added, but the call is still in the queue: '+(error.message||'queue removal failed')+'.';await loadSharedBonusState();}}};
-$('clearBonusList').onclick=()=>{bonusState.entries=[];saveBonusState();renderBonusHunt();};
-$('clearEndingPayouts').onclick=()=>{bonusState.entries.forEach(b=>{b.opened=false;b.payout=0;});saveBonusState();renderBonusHunt();};
-$('clearAllPastHunts').onclick=()=>{bonusState.past=[];saveBonusState();renderBonusHunt();};
+$('clearBonusList').onclick=()=>{if(!confirm('Clear all bonuses from this hunt?'))return;bonusState.entries=[];saveBonusState();renderBonusHunt();};
+$('clearEndingPayouts').onclick=()=>{if(!confirm('Clear saved payout results?'))return;bonusState.entries.forEach(b=>{b.opened=false;b.payout=0;});saveBonusState();renderBonusHunt();};
+$('clearAllPastHunts').onclick=()=>{if(!confirm('Delete all past hunt records?'))return;bonusState.past=[];saveBonusState();renderBonusHunt();};
 function sortBonusTypes(mode){const order=mode==='daniel'?['Regular','Super','Epic','Gamba']:mode==='gamba'?['Gamba','Regular','Super','Epic']:['Regular','Gamba','Epic','Super'];bonusState.entries.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));saveBonusState();renderBonusHunt();}
 $('jessicaAboveGambas').onclick=()=>sortBonusTypes('daniel');
 $('gambasAboveSupers').onclick=()=>sortBonusTypes('gamba');
@@ -1754,7 +1756,7 @@ function renderBalanceGame(){
 }
 $('clearBalanceResults').onclick=async()=>{
   if(!window.kickDashboardAuthorized){alert('Organizer sign-in required.');return;}
-  
+  if(!confirm('Clear all names, guesses, and the final Bonus Hunt balance?'))return;
   $('balanceOrganizerStatus').textContent='Clearing all results…';
   try{
     const response=await fetch(GUESS_BALANCE_API_URL+'/clear',{method:'POST',headers:{Authorization:'Bearer '+kickSession}});
@@ -1874,8 +1876,8 @@ $('saveNames').onclick=()=>saveWheelText('wheelNamesText','names');$('saveGames'
 $('wheelNamesText').addEventListener('input',()=>{wheelNames=readWheelTextarea('wheelNamesText');saveWheelLists();renderWheelList(wheelNames,'wheelList','wheelCount','name');updateWheelDiscs();});
 $('wheelGamesText').addEventListener('input',()=>{wheelGames=readWheelTextarea('wheelGamesText');saveWheelLists();renderWheelList(wheelGames,'gameWheelList','gameWheelCount','game');updateWheelDiscs();});
 $('shuffleNames').onclick=()=>{shuffleWheel(wheelNames);saveWheelLists();renderWheels();};$('shuffleGames').onclick=()=>{shuffleWheel(wheelGames);saveWheelLists();renderWheels();};
-$('clearWheel').onclick=()=>{wheelNames=[];saveWheelLists();renderWheels();$('nameWheelResult').textContent='Ready to spin!';$('nameWheelDisc').style.transform='rotate(0deg)';$('nameWheelDisc').dataset.rotation='0';};
-$('clearGames').onclick=()=>{wheelGames=[];saveWheelLists();renderWheels();$('gameWheelResult').textContent='Ready to spin!';$('gameWheelDisc').style.transform='rotate(0deg)';$('gameWheelDisc').dataset.rotation='0';};
+$('clearWheel').onclick=()=>{if(!confirm('Clear the name wheel?'))return;wheelNames=[];saveWheelLists();renderWheels();$('nameWheelResult').textContent='Ready to spin!';$('nameWheelDisc').style.transform='rotate(0deg)';$('nameWheelDisc').dataset.rotation='0';};
+$('clearGames').onclick=()=>{if(!confirm('Clear the game wheel?'))return;wheelGames=[];saveWheelLists();renderWheels();$('gameWheelResult').textContent='Ready to spin!';$('gameWheelDisc').style.transform='rotate(0deg)';$('gameWheelDisc').dataset.rotation='0';};
 $('editGame').onclick=()=>{if(!wheelGames.length){alert('Add a game first.');return;}const old=prompt('Which game do you want to edit? Enter its current name:',wheelGames[0]);if(old===null)return;const index=wheelGames.findIndex(x=>x.toLowerCase()===old.trim().toLowerCase());if(index<0){alert('That game was not found.');return;}const updated=prompt('Enter the updated game name:',wheelGames[index]);if(updated===null||!updated.trim())return;wheelGames[index]=updated.trim();saveWheelLists();renderWheels();};
 function renderWheelSettings(){$('wheelAutoAdd').textContent=wheelSettings.autoAdd?'ON':'OFF';$('wheelAutoAdd').setAttribute('aria-pressed',String(wheelSettings.autoAdd));$('wheelAutoAdd').classList.toggle('primary',wheelSettings.autoAdd);$('wheelDuplicates').textContent=wheelSettings.duplicates?'ON':'OFF';$('wheelDuplicates').setAttribute('aria-pressed',String(wheelSettings.duplicates));$('wheelDuplicates').classList.toggle('primary',wheelSettings.duplicates);$('wheelEntriesPerPerson').value=String(wheelSettings.perPerson);$('wheelAutoStatus').textContent=wheelSettings.autoAdd?'ON — accepted !slot requests can add the viewer and requested game to the wheels in this browser.':'OFF — !slot calls still work normally, but nothing is added to either wheel.';}
 $('wheelAutoAdd').onclick=()=>{wheelSettings.autoAdd=!wheelSettings.autoAdd;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}renderWheelSettings();};$('wheelDuplicates').onclick=()=>{wheelSettings.duplicates=!wheelSettings.duplicates;renderWheelSettings();};$('saveWheelSettings').onclick=()=>{wheelSettings.perPerson=Math.max(1,Math.min(10,Number($('wheelEntriesPerPerson').value)||1));try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}renderWheelSettings();};
@@ -2010,8 +2012,8 @@ $('drawGiveaway').onclick=()=>{
  saveGiveaway();renderGiveaway();
 };
 $('refreshGiveaway').onclick=()=>{renderGiveaway();$('giveawayEntryStatus').textContent='Giveaway display refreshed.';};
-$('clearGiveawayEntries').onclick=()=>{giveaway.entries=[];saveGiveaway();renderGiveaway();};
-$('clearGiveawayWinners').onclick=()=>{giveaway.winners=[];giveaway.winner='';saveGiveaway();renderGiveaway();};
+$('clearGiveawayEntries').onclick=()=>{if(!confirm('Clear all current giveaway entries?'))return;giveaway.entries=[];saveGiveaway();renderGiveaway();};
+$('clearGiveawayWinners').onclick=()=>{if(!confirm('Clear the winner history?'))return;giveaway.winners=[];giveaway.winner='';saveGiveaway();renderGiveaway();};
 /* Chat bridge: viewers enter by typing the saved keyword itself (no ! prefix or command). */
 window.danielGiveawayChatMessage=(username,message,isSubscriber=false)=>{
  const name=String(username||'').trim().replace(/^@/,'');
@@ -2105,7 +2107,7 @@ $('cozyQueueRefresh').onclick=()=>{$('cozyQueueActionMessage').textContent='Queu
 
 $('cozyGambasAboveSupers').onclick=()=>{const order=['Gamba','Regular','Super','Epic'];cozyBonusState.entries.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));saveCozyBonusState();renderCozies();};
 $('cozySupersLast').onclick=()=>{const order=['Regular','Gamba','Epic','Super'];cozyBonusState.entries.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));saveCozyBonusState();renderCozies();};
-$('clearCozyBonusList').onclick=()=>{cozyBonusState.entries=[];saveCozyBonusState();renderCozies();};
+$('clearCozyBonusList').onclick=()=>{if(!confirm('Clear all Cozies bonuses?'))return;cozyBonusState.entries=[];saveCozyBonusState();renderCozies();};
 $('addCozyBonus').onclick=()=>{const viewer=$('cozyBonusViewer').value.trim().replace(/^@/,''),game=$('cozyBonusGame').value.trim(),type=$('cozyBonusType').value,spinCost=Number($('cozyBonusSpinCost').value||0),value=Number($('cozyBonusValue').value||0);if(!game||!viewer){alert('Enter both the viewer and game name.');return;}if(!Number.isFinite(spinCost)||spinCost<0||!Number.isFinite(value)||value<0){alert('Enter valid dollar amounts.');return;}if(!cozyBonusState.duplicateCalls&&cozyBonusState.entries.some(b=>b.game.toLowerCase()===game.toLowerCase())){alert('That game is already in Cozies. Turn duplicate calls ON to allow it.');return;}cozyBonusState.entries.push({viewer,game,type,spinCost,value,payout:0,opened:false});saveCozyBonusState();$('cozyBonusViewer').value='';$('cozyBonusGame').value='';$('cozyBonusSpinCost').value='';$('cozyBonusValue').value='';renderCozies();};
 
 function normalizeSlotUser(name){return String(name||'').trim().replace(/^@/,'').toLowerCase();}
@@ -2211,7 +2213,7 @@ window.addEventListener('hashchange',()=>{
     event.preventDefault();
     event.stopImmediatePropagation();
     if(session&&user){
-      
+      if(!window.confirm('Are you sure you want to sign out of Kick?'))return;
       const old=session;
       try{await fetch(AUTH+'/logout',{method:'POST',headers:{Authorization:'Bearer '+old}});}catch(e){}
       clearSession();paint(null);return;
