@@ -1029,8 +1029,6 @@ function renderTourney(){
   $('openSpots').textContent=Math.max(0,tourneyState.limit-tourneyState.players.length)+' open spots';
   $('bracketSummary').textContent=(tourneyState.name||'Tournament');
   // Keep existing bracket players visible, then list pending !slot requests with ADD controls.
-  const requestList=$('tournamentRequestsList');
-  if(requestList) requestList.innerHTML='';
   const playerList=$('playerList');playerList.innerHTML='';
   const pending=Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[];
   const makeLabel=(text)=>{const label=document.createElement('label');label.className='slot-field-label';label.textContent=text;return label;};
