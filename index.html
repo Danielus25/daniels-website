@@ -2255,7 +2255,7 @@ function renderCozies(){
   const row=document.createElement('div');row.className='player-row';
   const label=document.createElement('span');label.textContent='#'+(index+1)+' @'+item.viewer+' · '+item.game;
   const edit=document.createElement('button');edit.type='button';edit.className='tool-btn';edit.textContent='EDIT GAME';
-  edit.onclick=async()=>{const next=prompt('Edit @'+item.viewer+'’s pending game:',item.game);if(next===null)return;const game=next.trim();if(!game)return;try{const result=await coziesQueueAction('edit-cozies-queued-slot',{viewer:item.viewer,game});if(result.state)applySharedCoziesState(result.state);$('cozyQueueActionMessage').textContent='Cozies game updated.';}catch(error){$('cozyQueueActionMessage').textContent=error.message;}};
+  edit.onclick=async()=>{const next=prompt('Edit @'+item.viewer+'’s pending game:',item.game);if(next===null)return;const game=next.trim();if(!game)return;try{const result=await coziesQueueAction('edit-cozies-queued-slot',{viewer:item.viewer,old_game:item.game,game});if(result.state)applySharedCoziesState(result.state);$('cozyQueueActionMessage').textContent='Cozies game updated.';}catch(error){$('cozyQueueActionMessage').textContent=error.message;}};
   const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';
   remove.onclick=async()=>{try{const result=await coziesQueueAction('remove-cozies-queued-slot',{viewer:item.viewer,game:item.game});if(result.state)applySharedCoziesState(result.state);$('cozyQueueActionMessage').textContent='Cozies request removed.';}catch(error){$('cozyQueueActionMessage').textContent=error.message;}};
   row.append(label,edit,remove);q.append(row);
