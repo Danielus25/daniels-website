@@ -2323,6 +2323,40 @@ document.addEventListener('click',function(event){
   },true);
 })();
 </script>
+<script>
+/* Reliable delegated handler for the individual ADD buttons in the Players list. */
+document.addEventListener('click',function(event){
+  const button=event.target&&event.target.closest?event.target.closest('#playerList button'):null;
+  if(!button||button.textContent.trim().toUpperCase()!=='ADD')return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const row=button.closest('.tournament-player-slot');
+  const rows=Array.from(document.querySelectorAll('#playerList .tournament-player-slot'));
+  const index=rows.indexOf(row);
+  if(index<0||index>=tourneyState.players.length)return;
+  const selected=tourneyState.players[index];
+  if(!selected)return;
+  const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
+  if(bracketPlayers.length>=Number(tourneyState.limit)){
+    const status=document.getElementById('queueImportStatus');
+    if(status)status.textContent='The tournament bracket is full.';
+    return;
+  }
+  if(tourneyState.rounds.length&&!confirm('Adding this player will rebuild the bracket and reset match progress. Continue?'))return;
+  const movedPlayer=JSON.parse(JSON.stringify(selected));
+  bracketPlayers.push(movedPlayer);
+  tourneyState.bracketPlayers=bracketPlayers;
+  tourneyState.players.splice(index,1);
+  tourneyState.rounds=[buildTournamentFirstRound()];
+  tourneyState.results=[];
+  tourneyState.activeMatch=null;
+  saveTourneyState();
+  renderTourney();
+  if(typeof publishTournamentConfig==='function')publishTournamentConfig();
+  const status=document.getElementById('queueImportStatus');
+  if(status)status.textContent='@'+tournamentPlayerLabel(movedPlayer)+' and '+tournamentPlayerGame(movedPlayer)+' added to the bracket. Other Players list entries were left untouched.';
+},true);
+</script>
 <script src="./tournament-predictions.js"></script>
 </body>
 </html>
