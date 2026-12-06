@@ -65,7 +65,7 @@ function renderGiveaway(d){
  const entries=d.entries||[],winners=d.winners||[];
  let out=stats([['STATUS',d.open?'ENTRIES OPEN':'ENTRIES PAUSED'],['KEYWORD',d.keyword?'!'+d.keyword:'—'],['ENTRIES',entries.length],['LATEST WINNER',d.winner?'@'+d.winner:'—']]);
  out+=tiles(entries.map((x,i)=>tile((i+1)+'. @'+x.name,x.subscriber?'SUBSCRIBER ENTRY':'ENTRY')),'No giveaway entries yet.');
- out+=tiles(winners.map((x,i)=>tile('🏆 '+(i+1)+'. @'+x.name,x.date||'WINNER')),'No winners drawn yet.');
+ out+=tiles(winners.map((x,i)=>tile('🏆 '+(x.winner_number||i+1)+'. @'+x.name,(String(x.claim_status||'winner').toUpperCase())+(x.date?' · '+new Date(x.date).toLocaleString():''))),'No winners drawn yet.');
  root.innerHTML=out;
 }
 async function refresh(){
