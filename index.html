@@ -1431,12 +1431,13 @@ $('toggleTourneyEntries').onclick=async()=>{
   if(nextState) await syncTournamentSlotEntries();
 };
 $('shufflePlayers').onclick=()=>{
-  if(tourneyState.players.length<2){alert('Add at least two players first.');return;}
+  const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
+  if(bracketPlayers.length<2){alert('Add at least two players to the bracket first.');return;}
   if(tourneyState.rounds.length&&!confirm('Replace the current bracket?'))return;
-  tourneyState.savedPlayers=JSON.parse(JSON.stringify(tourneyState.players));
-  for(let i=tourneyState.players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tourneyState.players[i],tourneyState.players[j]]=[tourneyState.players[j],tourneyState.players[i]];}
-  tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
-  tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];saveTourneyState();renderTourney();
+  for(let i=bracketPlayers.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bracketPlayers[i],bracketPlayers[j]]=[bracketPlayers[j],bracketPlayers[i]];}
+  tourneyState.bracketPlayers=bracketPlayers;
+  tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];tourneyState.activeMatch=null;
+  saveTourneyState();renderTourney();
 };
 $('startNextMatch').onclick=async()=>{
   if(!window.kickDashboardAuthorized||!kickSession){$('organizerStatus').textContent='Sign in with an authorized Kick organizer account to announce the next match.';return;}
