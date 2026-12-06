@@ -1210,7 +1210,7 @@ function renderTourney(){
             savePayout.onclick=()=>saveTournamentMatchPayout(ri,mi,payoutKey,payoutInput);
             competitor.append(savePayout);
             const multiplier=document.createElement('small');multiplier.className='muted tournament-x-value';
-            const savedPayout=String(payouts[side]??'').trim(),buyInForX=tournamentPlayerBuyIn(player);
+            const savedPayout=String(payouts[payoutKey]??'').trim(),buyInForX=tournamentPlayerBuyIn(player);
             multiplier.textContent=savedPayout!==''&&buyInForX>0?'X MULTIPLIER: '+(Number(savedPayout)/buyInForX).toFixed(2)+'x':'X MULTIPLIER: waiting for buy-in and payout';
             competitor.append(multiplier);
           }
