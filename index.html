@@ -2199,12 +2199,14 @@ function renderCozies(){
 $('saveCozyStartingBalance').onclick=()=>{const v=$('cozyStartingBalanceInput').value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('Enter a valid starting balance.');return;}cozyBonusState.startingBalance=Number(v);saveCozyBonusState();renderCozies();};
 function applySharedCoziesState(state){
  if(!state)return;
+ const before=JSON.stringify({queueOn:cozyQueueState.queueOn,queue:cozyQueueState.queue,duplicateCalls:cozyBonusState.duplicateCalls,callLimit:cozyBonusState.callLimit});
  cozyQueueState={...cozyQueueState,queueOn:!!state.queue_enabled,queue:Array.isArray(state.queue)?state.queue:[]};
  cozyBonusState.duplicateCalls=!!state.duplicate_calls;
  cozyBonusState.callLimit=Math.max(1,Number(state.max_pending_per_viewer)||1);
+ const after=JSON.stringify({queueOn:cozyQueueState.queueOn,queue:cozyQueueState.queue,duplicateCalls:cozyBonusState.duplicateCalls,callLimit:cozyBonusState.callLimit});
  try{localStorage.setItem(cozyQueueStoreKey,JSON.stringify(cozyQueueState));localStorage.setItem(cozyBonusStoreKey,JSON.stringify(cozyBonusState));}catch(e){}
  renderCozies();
- publishObsSnapshot();
+ if(before!==after)publishObsSnapshot();
 }
 async function coziesQueueAction(route,body){
  const session=window.danielKickSession||kickSession||'';
