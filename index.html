@@ -48,7 +48,7 @@ header{position:sticky;top:0;z-index:1000;background:#070b14ed;backdrop-filter:b
 .bracket-view .match-row .tool-status{font-size:.76rem}
 @media(max-width:540px){.bracket-view{gap:16px}.bracket-view>.round-block{flex-basis:220px}.bracket-view>.round-block:not(:last-child)::after{right:-16px}}
 .match-row select{background:#071321;color:#fff;border:1px solid #315674;border-radius:8px;padding:8px;max-width:100%}
-/* Bracket Guesses mirrors the dedicated SlotBuddy prediction layout, using Daniel's orange/blue theme. */
+/* Bracket Guesses uses the matching prediction layout with Daniel's orange/blue theme. */
 .prediction-panel{max-width:1180px;padding:clamp(14px,3vw,24px);background:linear-gradient(145deg,#14243a,#0c1422);border-color:#315674;box-shadow:0 0 24px #29baff18,0 0 22px #ff762818}
 .prediction-title-row,.prediction-tools,.prediction-save-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .prediction-title-row h3{margin:0;color:#8ed7ff}
@@ -364,7 +364,7 @@ body:has(#randomizer.active){
   <section class="page" id="tournaments" role="tabpanel">
     <div class="panel tournament-panel">
     <div class="heading"><h2>TOURNAMENT</h2><p>Player entry, live bracket management, and tournament results.</p></div>
-      <p id="slotBuddyAuthStatus" class="tool-status" aria-live="polite"></p>
+      <p id="danielAuthStatus" class="tool-status" aria-live="polite"></p>
       <div class="tool-divider"></div>
       <h3>🏆 Tournament player entry</h3>
       <p class="muted">Players from the slot-call queue can be added straight into the bracket. Edit buy-ins on the player list when needed.</p>
