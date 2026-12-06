@@ -1225,7 +1225,7 @@ function renderTourney(){
 }
 function saveTournamentMatchPayout(ri,mi,side,input){
   const match=tourneyState.rounds[ri]?.[mi];
-  if(!match||!match.a||!match.b)return;
+  if(!match||!match.a||!match.b||match.a==='TBD'||match.b==='TBD'||match.b==='BYE')return;
   const raw=String(input?.value??'').trim(),value=Number(raw);
   if(raw===''||!Number.isFinite(value)||value<0){
     $('queueImportStatus').textContent='Enter a valid game payout of $0 or more for this player.';
@@ -1236,35 +1236,39 @@ function saveTournamentMatchPayout(ri,mi,side,input){
   const slot=side==='a'?match.a:match.b;
   const player=tournamentSlotPlayer(slot);
   if(player&&typeof player==='object')player.payout=value;
-  const a=String(match.payouts.a??'').trim(),b=String(match.payouts.b??'').trim();
-  const bothSaved=a!==''&&b!==''&&[a,b].every(v=>Number.isFinite(Number(v))&&Number(v)>=0);
-  if(bothSaved){
-    const playerA=tournamentSlotPlayer(match.a),playerB=tournamentSlotPlayer(match.b);
-    const buyA=tournamentPlayerBuyIn(playerA),buyB=tournamentPlayerBuyIn(playerB);
-    if(buyA>0&&buyB>0){
-      const xA=Number(a)/buyA,xB=Number(b)/buyB;
-      if(Math.abs(xA-xB)>0.0000001){
-        const winner=xA>xB?match.a:match.b;
-        setTournamentWinner(ri,mi,winner);
-        $('queueImportStatus').textContent='Both payouts saved. '+(xA>xB?'Player 1':'Player 2')+' has the highest X ('+Math.max(xA,xB).toFixed(2)+'x) and advances automatically.';
-        return;
-      }
-      if(match.winner){
-        match.winner='';
-        tourneyState.activeMatch=null;
-        tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
-        tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
-      }
-      saveTourneyState();renderTourney();
-      $('queueImportStatus').textContent='Both players have the same X multiplier ('+xA.toFixed(2)+'x). Click the player who advances.';
-      return;
-    }
+  const payoutA=String(match.payouts.a??'').trim();
+  const payoutB=String(match.payouts.b??'').trim();
+  const bothSaved=payoutA!==''&&payoutB!==''&&[payoutA,payoutB].every(v=>Number.isFinite(Number(v))&&Number(v)>=0);
+  if(!bothSaved){
     saveTourneyState();renderTourney();
-    $('queueImportStatus').textContent='Both payouts saved, but both players need a buy-in above $0 to compare X. Enter the missing buy-in or click the player who advances.';
+    $('queueImportStatus').textContent='Payout saved. Save the other player’s payout to compare both X multipliers.';
     return;
   }
-  saveTourneyState();renderTourney();
-  $('queueImportStatus').textContent='This player’s payout is saved. Save the other player’s payout to compare X and advance the higher multiplier.';
+  const playerA=tournamentSlotPlayer(match.a);
+  const playerB=tournamentSlotPlayer(match.b);
+  const buyA=tournamentPlayerBuyIn(playerA);
+  const buyB=tournamentPlayerBuyIn(playerB);
+  if(!(buyA>0)||!(buyB>0)){
+    saveTourneyState();renderTourney();
+    $('queueImportStatus').textContent='Both payouts are saved, but both players need a buy-in above $0. Check EDIT BUY-IN for this match.';
+    return;
+  }
+  const xA=Number(payoutA)/buyA;
+  const xB=Number(payoutB)/buyB;
+  if(Math.abs(xA-xB)<=0.0000001){
+    if(match.winner){
+      match.winner='';
+      tourneyState.results=tourneyState.results.filter(r=>r.round!==ri+1||r.match!==mi+1);
+      tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
+    }
+    saveTourneyState();renderTourney();
+    $('queueImportStatus').textContent='Both players have the same X multiplier ('+xA.toFixed(2)+'x). There is no automatic higher-X winner.';
+    return;
+  }
+  const winner=xA>xB?match.a:match.b;
+  const winnerLabel=tournamentSlotDisplay(winner);
+  setTournamentWinner(ri,mi,winner);
+  $('queueImportStatus').textContent='ADVANCED: '+winnerLabel+' — '+Math.max(xA,xB).toFixed(2)+'x beats '+Math.min(xA,xB).toFixed(2)+'x. This player is now in the next-round bracket.';
 }
 function setTournamentWinner(ri,mi,name){
   const match=tourneyState.rounds[ri]?.[mi];if(!match)return;
