@@ -187,6 +187,15 @@
     const lineup = Array.isArray(sharedBracket?.players) && sharedBracket.players.length
       ? sharedBracket.players
       : (Array.isArray(tourneyState.bracketPlayers) ? tourneyState.bracketPlayers : []);
+
+    // Keep the shared lineup in the page's slot lookup state even when the
+    // shared snapshot has incomplete/missing round data. displayName() and
+    // tournamentSlotPlayer() resolve Player 1, Player 2, etc. from this array.
+    if (lineup.length && (!Array.isArray(tourneyState.bracketPlayers) ||
+        JSON.stringify(tourneyState.bracketPlayers) !== JSON.stringify(lineup))) {
+      tourneyState.bracketPlayers = lineup.slice();
+    }
+
     const limit = Math.max(2, Number(sharedBracket?.limit || tourneyState.limit) || 8);
     const playerCount = Math.min(limit, lineup.length);
     let first = [];
