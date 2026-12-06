@@ -1037,17 +1037,26 @@ function renderTourney(){
     buyInput.onchange=()=>{if(typeof p==='string')tourneyState.players[index]={name:p,game:gameInput.value,buyIn:Number(buyInput.value||0)};else p.buyIn=Math.max(0,Number(buyInput.value||0));saveTourneyState();renderTourney();};
     buyLabel.append(buyInput);row.append(buyLabel);
     const add=document.createElement('button');add.type='button';add.className='tool-btn primary';add.textContent='ADD';
-    add.title='Add the current player list to the tournament bracket';
+    add.title='Add only this player to the tournament bracket';
     add.onclick=()=>{
-      if(tourneyState.rounds.length&&!confirm('Rebuild the bracket using the current player list? This will reset match progress.'))return;
-      const movedPlayers=JSON.parse(JSON.stringify(tourneyState.players));
-      tourneyState.bracketPlayers=movedPlayers;
+      const selected=tourneyState.players[index];
+      if(!selected)return;
+      const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
+      if(bracketPlayers.length>=Number(tourneyState.limit)){
+        $('queueImportStatus').textContent='The tournament bracket is full.';
+        return;
+      }
+      if(tourneyState.rounds.length&&!confirm('Adding this player will rebuild the bracket and reset match progress. Continue?'))return;
+      const movedPlayer=JSON.parse(JSON.stringify(selected));
+      bracketPlayers.push(movedPlayer);
+      tourneyState.bracketPlayers=bracketPlayers;
+      tourneyState.players.splice(index,1);
       tourneyState.rounds=[buildTournamentFirstRound()];
       tourneyState.results=[];
       tourneyState.activeMatch=null;
-      tourneyState.players=[];
       saveTourneyState();renderTourney();
-      $('queueImportStatus').textContent=movedPlayers.length+' player(s) moved into the Tournament bracket. The Players list is cleared and ready for new entries.';
+      if(typeof publishTournamentConfig==='function')publishTournamentConfig();
+      $('queueImportStatus').textContent='@'+tournamentPlayerLabel(movedPlayer)+' and '+tournamentPlayerGame(movedPlayer)+' added to the bracket. Other Players list entries were left untouched.';
     };
     row.append(add);
     const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';
