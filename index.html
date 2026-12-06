@@ -554,7 +554,8 @@ body:has(#randomizer.active){
     </div>
     <div class="wheel-page">
       <button class="tool-btn wheel-spin-both" id="spinBoth" type="button">🎡 SPIN BOTH WHEELS</button>
-      <p class="tool-note">Spin the name and game wheels together.</p>
+      <button class="tool-btn" id="shuffleWheelPairs" type="button">🔀 SHUFFLE PAIRED ENTRIES</button>
+      <p class="tool-note">Spin both wheels together or shuffle both lists using the same order so names stay paired with their games.</p>
       <div class="wheel-pair">
         <section class="wheel-card">
           <h3>WHEEL 1 · NAMES</h3>
@@ -1953,6 +1954,16 @@ async function spinOneWheel(items,discId,resultId,label,kind){
 let lastBothWheelResults=null;
 $('spinWheel').onclick=()=>spinOneWheel(wheelNames,'nameWheelDisc','nameWheelResult','name','name');
 $('spinGames').onclick=()=>spinOneWheel(wheelGames,'gameWheelDisc','gameWheelResult','game','game');
+$('shuffleWheelPairs').onclick=()=>{
+ const max=Math.max(wheelNames.length,wheelGames.length);
+ if(max<2){$('wheelAutoStatus').textContent='Add at least two paired entries before shuffling.';return;}
+ const order=Array.from({length:max},(_,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+ wheelNames=order.filter(i=>i<wheelNames.length).map(i=>wheelNames[i]);
+ wheelGames=order.filter(i=>i<wheelGames.length).map(i=>wheelGames[i]);
+ saveWheelLists();renderWheels();
+ $('wheelAutoStatus').textContent='Both wheels shuffled with the same order. Name/game pairings stayed together.';
+};
 $('spinBoth').onclick=async()=>{
  if(!wheelNames.length||!wheelGames.length){alert('Add at least one name and one game before spinning both wheels.');return;}
  $('spinBoth').disabled=true;
