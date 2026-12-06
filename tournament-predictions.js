@@ -444,7 +444,7 @@
     const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
     const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
     if (!authorized || !getKickSession()) return;
-    if (!confirm('Clear the names and games from the Bracket Guesses matchups only? This will NOT change the Tournament tab, its players, results, or payouts. The prediction leaderboard will stay unchanged.')) return;
+    
     clearPredictions.disabled = true;
     try {
       const response = await fetch(API + '/clear-all-picks', { method: 'POST', headers: authHeaders(), body: '{}' });
@@ -472,7 +472,7 @@
     const signedInName = String(viewer?.name || getCurrentKickUser()?.name || '').trim().replace(/^@/, '').toLowerCase();
     const authorized = window.kickDashboardAuthorized === true || ['jessicaedgar1997', 'danielus25'].includes(signedInName);
     if (!authorized || !getKickSession()) return;
-    if (!confirm('Clear only the prediction leaderboard and scores? Saved picks in YOUR PREDICTIONS will stay unchanged. The actual tournament bracket and payouts will also stay untouched.')) return;
+    
     clear.disabled = true;
     try {
       const response = await fetch(API + '/clear-all', { method: 'POST', headers: authHeaders(), body: '{}' });
