@@ -1040,12 +1040,14 @@ function renderTourney(){
     add.title='Add the current player list to the tournament bracket';
     add.onclick=()=>{
       if(tourneyState.rounds.length&&!confirm('Rebuild the bracket using the current player list? This will reset match progress.'))return;
-      tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
+      const movedPlayers=JSON.parse(JSON.stringify(tourneyState.players));
+      tourneyState.bracketPlayers=movedPlayers;
       tourneyState.rounds=[buildTournamentFirstRound()];
       tourneyState.results=[];
       tourneyState.activeMatch=null;
+      tourneyState.players=[];
       saveTourneyState();renderTourney();
-      $('queueImportStatus').textContent='Player '+(index+1)+' is included in the Tournament bracket.';
+      $('queueImportStatus').textContent=movedPlayers.length+' player(s) moved into the Tournament bracket. The Players list is cleared and ready for new entries.';
     };
     row.append(add);
     const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';
