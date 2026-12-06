@@ -1918,7 +1918,7 @@ $('clearWheel').onclick=()=>{if(!confirm('Clear the name wheel?'))return;wheelNa
 $('clearGames').onclick=()=>{if(!confirm('Clear the game wheel?'))return;wheelGames=[];saveWheelLists();renderWheels();$('gameWheelResult').textContent='Ready to spin!';$('gameWheelDisc').style.transform='rotate(0deg)';$('gameWheelDisc').dataset.rotation='0';};
 $('editGame').onclick=()=>{if(!wheelGames.length){alert('Add a game first.');return;}const old=prompt('Which game do you want to edit? Enter its current name:',wheelGames[0]);if(old===null)return;const index=wheelGames.findIndex(x=>x.toLowerCase()===old.trim().toLowerCase());if(index<0){alert('That game was not found.');return;}const updated=prompt('Enter the updated game name:',wheelGames[index]);if(updated===null||!updated.trim())return;wheelGames[index]=updated.trim();saveWheelLists();renderWheels();};
 function renderWheelSettings(){$('wheelAutoAdd').textContent=wheelSettings.autoAdd?'ON':'OFF';$('wheelAutoAdd').setAttribute('aria-pressed',String(wheelSettings.autoAdd));$('wheelAutoAdd').classList.toggle('primary',wheelSettings.autoAdd);$('wheelDuplicates').textContent=wheelSettings.duplicates?'ON':'OFF';$('wheelDuplicates').setAttribute('aria-pressed',String(wheelSettings.duplicates));$('wheelDuplicates').classList.toggle('primary',wheelSettings.duplicates);$('wheelEntriesPerPerson').value=String(wheelSettings.perPerson);$('wheelAutoStatus').textContent=wheelSettings.autoAdd?'ON — accepted !slot requests can add the viewer and requested game to the wheels in this browser.':'OFF — !slot calls still work normally, but nothing is added to either wheel.';}
-$('wheelAutoAdd').onclick=()=>{wheelSettings.autoAdd=!wheelSettings.autoAdd;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}renderWheelSettings();};$('wheelDuplicates').onclick=()=>{wheelSettings.duplicates=!wheelSettings.duplicates;renderWheelSettings();};$('saveWheelSettings').onclick=()=>{wheelSettings.perPerson=Math.max(1,Math.min(10,Number($('wheelEntriesPerPerson').value)||1));try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}renderWheelSettings();};
+$('wheelAutoAdd').onclick=()=>{wheelSettings.autoAdd=!wheelSettings.autoAdd;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};$('wheelDuplicates').onclick=()=>{wheelSettings.duplicates=!wheelSettings.duplicates;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};$('saveWheelSettings').onclick=()=>{wheelSettings.perPerson=Math.max(1,Math.min(10,Number($('wheelEntriesPerPerson').value)||1));try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};
 function addSlotToWheels(viewer,game){if(!wheelSettings.autoAdd)return;const name=String(viewer||'').trim().replace(/^@/,'');const title=String(game||'').trim();if(!name||!title)return;const existing=wheelNames.filter(x=>x.toLowerCase()===name.toLowerCase()).length;if(existing<wheelSettings.perPerson&&(wheelSettings.duplicates||!existing))wheelNames.push(name);if(wheelSettings.duplicates||!wheelGames.some(x=>x.toLowerCase()===title.toLowerCase()))wheelGames.push(title);saveWheelLists();renderWheels();}
 function spinWheelToIndex(items,discId,resultId,label,index){
  const chosen=items[index],disc=$(discId),step=360/items.length;
@@ -2103,26 +2103,76 @@ function saveCozyBonusState(){try{localStorage.setItem(cozyBonusStoreKey,JSON.st
 function cozyPayoutTotal(){return cozyBonusState.entries.reduce((n,b)=>n+Number(b.payout||0),0);}
 function cozyMultiplier(b){const cost=Number(b.spinCost||0);return cost>0?Number(b.payout||0)/cost:0;}
 // Publish manager state to Daniel's project so OBS browser sources can read it.
-let obsPublishTimer=null,obsPublishBusy=false,obsPublishAgain=false;
+let obsPublishTimer=null,obsPublishBusy=false,obsPublishAgain=false,obsSnapshotPollBusy=false,obsLocalDirty=false,obsLastAppliedAt=0;
 function publishObsSnapshot(){
+ obsLocalDirty=true;
  if(obsPublishTimer)clearTimeout(obsPublishTimer);
  obsPublishTimer=setTimeout(async()=>{
-  if(!kickSession||!window.kickDashboardAuthorized)return;
+  const activeKickSession=window.danielKickSession||kickSession||'';
+  if(!activeKickSession||!window.kickDashboardAuthorized)return;
   if(obsPublishBusy){obsPublishAgain=true;return;}
   obsPublishBusy=true;
   try{
    const snapshot={
     tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.bracketPlayers||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
     wheel:{names:wheelNames||[],games:wheelGames||[],settings:wheelSettings||{},lastSpin:wheelLastSpin||null},
-    bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn},
-    cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[]},
-    giveaway:{open:!!giveaway.open,keyword:giveaway.keyword||'',entries:giveaway.entries||[],winner:giveaway.winner||'',winners:giveaway.winners||[]}
+    bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn,duplicateCalls:!!bonusState.duplicateCalls,callLimit:Number(bonusState.callLimit)||1},
+    cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[],duplicateCalls:!!cozyBonusState.duplicateCalls,callLimit:Number(cozyBonusState.callLimit)||1},
+    giveaway:{open:!!giveaway.open,keyword:giveaway.keyword||'',entries:giveaway.entries||[],winner:giveaway.winner||'',winners:giveaway.winners||[],subLuckMultiplier:Number(giveaway.subLuckMultiplier)||1,activityTimer:Number(giveaway.activityTimer)||0,claimTimer:Number(giveaway.claimTimer)||15}
    };
-   const response=await fetch(BONUS_HUNT_API_URL+'/obs-snapshot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},body:JSON.stringify(snapshot)});
-   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'OBS sync failed');}
+   const response=await fetch(BONUS_HUNT_API_URL+'/obs-snapshot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+activeKickSession},body:JSON.stringify(snapshot)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'OBS sync failed');
+   obsLastAppliedAt=Date.parse(result.updated_at||'')||Date.now();
+   obsLocalDirty=false;
   }catch(error){console.warn('OBS snapshot sync:',error.message);}
   finally{obsPublishBusy=false;if(obsPublishAgain){obsPublishAgain=false;publishObsSnapshot();}}
  },350);
+}
+async function loadObsSnapshot(){
+ if(obsSnapshotPollBusy||obsLocalDirty)return;
+ obsSnapshotPollBusy=true;
+ try{
+  const response=await fetch(BONUS_HUNT_API_URL+'/obs-snapshot?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Could not load shared OBS data.');
+  const result=await response.json(),snap=result.snapshot||{},updatedAt=Date.parse(snap.updated_at||'')||0;
+  if(!updatedAt||updatedAt<=obsLastAppliedAt)return;
+  const t=snap.tournament||{},b=snap.bonus_hunt||{},co=snap.cozies||{},g=snap.giveaway||{},w=snap.wheel||{};
+  if(Array.isArray(t.players))tourneyState.bracketPlayers=JSON.parse(JSON.stringify(t.players));
+  if(Array.isArray(t.rounds))tourneyState.rounds=JSON.parse(JSON.stringify(t.rounds));
+  if(Array.isArray(t.results))tourneyState.results=JSON.parse(JSON.stringify(t.results));
+  if(Object.prototype.hasOwnProperty.call(t,'activeMatch'))tourneyState.activeMatch=t.activeMatch;
+  if(t.name)tourneyState.name=t.name;
+  if(Number(t.limit)>0)tourneyState.limit=Number(t.limit);
+  if(typeof t.open==='boolean')tourneyState.open=t.open;
+  bonusState={...bonusState,...b};
+  cozyQueueState={...cozyQueueState,queueOn:!!co.queueOn,queue:Array.isArray(co.queue)?co.queue:[]};
+  cozyBonusState={...cozyBonusState,startingBalance:Number(co.startingBalance)||0,entries:Array.isArray(co.entries)?co.entries:[],duplicateCalls:!!co.duplicateCalls,callLimit:Number(co.callLimit)||1};
+  giveaway={...giveaway,...g,entries:Array.isArray(g.entries)?g.entries:[],winners:Array.isArray(g.winners)?g.winners:[]};
+  if(Array.isArray(w.names))wheelNames=w.names.slice();
+  if(Array.isArray(w.games))wheelGames=w.games.slice();
+  if(w.settings&&typeof w.settings==='object')wheelSettings={...wheelSettings,...w.settings};
+  if(w.lastSpin!==undefined)wheelLastSpin=w.lastSpin;
+  try{
+   localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));
+   localStorage.setItem(bonusStoreKey,JSON.stringify(bonusState));
+   localStorage.setItem(cozyQueueStoreKey,JSON.stringify(cozyQueueState));
+   localStorage.setItem(cozyBonusStoreKey,JSON.stringify(cozyBonusState));
+   localStorage.setItem(giveawayStoreKey,JSON.stringify(giveaway));
+   localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));
+   localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));
+   localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));
+   localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));
+  }catch(e){}
+  obsLastAppliedAt=updatedAt;
+  if(typeof renderTourney==='function')renderTourney();
+  if(typeof renderBonusHunt==='function')renderBonusHunt();
+  if(typeof renderGiveaway==='function')renderGiveaway();
+  if(typeof renderCozies==='function')renderCozies();
+  if(typeof renderWheels==='function')renderWheels();
+  if(typeof renderWheelSettings==='function')renderWheelSettings();
+ }catch(error){console.warn('Shared Daniel state sync:',error.message);}
+ finally{obsSnapshotPollBusy=false;}
 }
 function renderCozies(){
  $('cozyStartingBalanceDisplay').textContent=bonusMoney(cozyBonusState.startingBalance);
@@ -2177,6 +2227,9 @@ try{
 if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
 if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
+// Load Daniel's shared state from his own database, then keep other signed-in devices in sync.
+loadObsSnapshot();
+setInterval(()=>{if(document.visibilityState==='visible')loadObsSnapshot();},5000);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
 window.addEventListener('hashchange',()=>{
