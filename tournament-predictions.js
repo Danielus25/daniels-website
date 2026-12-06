@@ -36,7 +36,7 @@
     return {
       name: tourneyState.name || 'Tournament',
       limit: Number(tourneyState.limit) || 8,
-      players: tourneyState.players || [],
+      players: tourneyState.bracketPlayers || [],
       rounds: tourneyState.rounds || [],
       results: tourneyState.results || [],
       activeMatch: tourneyState.activeMatch || null
@@ -388,7 +388,7 @@
       // can resurrect players immediately after they are removed.
       const remoteIsNewer = hasRemoteBracket && !localDirty && (!hasLocalEdit || remoteUpdatedAt > localUpdatedAt);
       if (hasRemoteBracket && (!window.kickDashboardAuthorized || remoteIsNewer)) {
-        tourneyState = { ...tourneyState, ...sharedBracket, guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt, bracketSyncPending: false };
+        tourneyState = { ...tourneyState, ...sharedBracket, bracketPlayers: Array.isArray(sharedBracket.players) ? sharedBracket.players : [], guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt, bracketSyncPending: false };
         try { localStorage.setItem('danielus25_tournament_preview_v2', JSON.stringify(tourneyState)); } catch {}
         if (typeof renderTourney === 'function') renderTourney();
       } else if (window.kickDashboardAuthorized && (hasLocalBracket || hasLocalEdit || localDirty) && sharedBracket?._prediction_page_cleared !== true) {
