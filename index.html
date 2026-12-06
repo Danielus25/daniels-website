@@ -577,16 +577,18 @@ body:has(#randomizer.active){
           <div id="gameWheelList" class="tool-list"><p class="empty-state">No games added yet.</p></div>
         </section>
       </div>
-      <p class="tool-note">Lists and settings are saved in this browser. The live shared-list and Kick chat connection still require Daniel’s backend/Kick integration.</p>
+      <p class="tool-note">Lists, settings, spins, and OBS displays sync through Daniel’s own database. Accepted !slot calls can auto-add the viewer and game when AUTO-ADD is ON.</p>
     </div>
     <dialog id="wheelResultsModal" class="wheel-results-modal" aria-labelledby="wheelResultsTitle">
       <button type="button" class="wheel-modal-close" id="closeWheelResults" aria-label="Close results">×</button>
       <h2 id="wheelResultsTitle">🎉 BOTH WHEELS LANDED!</h2>
       <div class="wheel-modal-result"><span>NAME</span><strong id="wheelPopupName"></strong></div>
       <div class="wheel-modal-result"><span>GAME</span><strong id="wheelPopupGame"></strong></div>
+      <label class="tool-field">BET SIZE TO ADD TO BONUS HUNT ($)<input id="wheelBonusBetSize" type="number" min="0.01" step="0.01" placeholder="Enter bet size"></label>
       <div class="wheel-modal-actions">
+        <button type="button" class="tool-btn primary" id="addWheelWinnerToBonusHunt">ADD TO BONUS HUNT</button>
         <button type="button" class="tool-btn danger" id="removeBothWheelWinners">REMOVE BOTH</button>
-        <button type="button" class="tool-btn primary" id="keepBothWheelWinners">KEEP BOTH</button>
+        <button type="button" class="tool-btn" id="keepBothWheelWinners">KEEP BOTH</button>
       </div>
     </dialog>
     <dialog id="singleWheelResultsModal" class="wheel-results-modal" aria-labelledby="singleWheelResultsTitle">
@@ -1967,6 +1969,23 @@ $('spinBoth').onclick=async()=>{
  $('wheelPopupGame').textContent=lastBothWheelResults.game;
  $('wheelResultsModal').showModal();
  $('spinBoth').disabled=false;
+ const chat=await sendTournamentChatAnnouncement('🎉 @'+lastBothWheelResults.name+' was picked! 🎮 Your game is '+lastBothWheelResults.game+'! Good luck!');
+ if(!chat.ok)$('wheelAutoStatus').textContent='The wheels picked @'+lastBothWheelResults.name+' — '+lastBothWheelResults.game+', but the Kick chat announcement failed. '+(chat.error||'Reconnect Kick and try again.');
+};
+$('addWheelWinnerToBonusHunt').onclick=()=>{
+ if(!lastBothWheelResults)return;
+ const spinCost=Number($('wheelBonusBetSize').value);
+ if(!Number.isFinite(spinCost)||spinCost<=0||spinCost>1000000){alert('Enter a bet size greater than $0 and no more than $1,000,000.');$('wheelBonusBetSize').focus();return;}
+ if(!bonusState.hunt){alert('Start a Bonus Hunt before adding the winning name and game.');return;}
+ if(!bonusState.duplicateCalls&&bonusState.entries.some(b=>String(b.game||'').trim().toLowerCase()===lastBothWheelResults.game.trim().toLowerCase())){alert('That game is already in the Bonus Hunt. Turn duplicate calls ON to allow it.');return;}
+ const picked={...lastBothWheelResults};
+ bonusState.entries.push({viewer:picked.name.replace(/^@/,''),game:picked.game,type:'Regular',spinCost,value:0,payout:0,opened:false});
+ saveBonusState();renderBonusHunt();
+ const removeAt=(items,index,value)=>{if(items[index]===value)items.splice(index,1);else{const found=items.indexOf(value);if(found>=0)items.splice(found,1);}};
+ removeAt(wheelNames,picked.nameIndex,picked.name);removeAt(wheelGames,picked.gameIndex,picked.game);
+ saveWheelLists();renderWheels();
+ lastBothWheelResults=null;$('wheelResultsModal').close();
+ $('bonusQueueActionMessage').textContent='The wheel winner and game were added to the active Bonus Hunt, and both entries were removed from the wheels.';
 };
 $('removeBothWheelWinners').onclick=()=>{
  if(!lastBothWheelResults)return;
