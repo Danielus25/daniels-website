@@ -2246,7 +2246,7 @@ function renderCozies(){
  $('cozyStartingBalanceDisplay').textContent=bonusMoney(cozyBonusState.startingBalance);
  $('cozyBonusCount').textContent=String(cozyBonusState.entries.length);
  $('cozyTotalPayout').textContent=bonusMoney(cozyPayoutTotal());
- $('cozyQueueStatus').textContent=cozyQueueState.queueOn?'Cozies calls are ON. New !slot requests go to this queue.':bonusState.queueOn?'Bonus Hunt calls are ON. Cozies calls are OFF.':'Both queues are OFF. !slot requests are paused.';
+ $('cozyQueueStatus').textContent=bonusState.queueOn?'Bonus Hunt calls are ON and take priority for new !slot requests. Cozies calls are '+(cozyQueueState.queueOn?'also ON but on standby.':'OFF.'):cozyQueueState.queueOn?'Cozies calls are ON. New !slot requests go to this queue.':'Both queues are OFF. !slot requests are paused.';
  $('cozyQueueToggle').textContent='COZIES CALLS: '+(cozyQueueState.queueOn?'ON':'OFF');
  $('cozyDuplicateToggle').textContent='DUPLICATE CALLS: '+(cozyBonusState.duplicateCalls?'ON':'OFF');
  $('cozyCallLimit').value=String(cozyBonusState.callLimit||1);
