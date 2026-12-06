@@ -1279,21 +1279,42 @@ function setTournamentWinner(ri,mi,name){
   match.winner=name;
   tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
   tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
-  let round=tourneyState.rounds[ri];
-  if(round.every(m=>m.winner)){
-    const winners=round.map(m=>m.winner),next=[];
+
+  // Build the next round as soon as a player wins. Unfilled positions remain
+  // visible as TBD, and a matchup becomes playable only when both players arrive.
+  let sourceRound=tourneyState.rounds[ri];
+  let sourceRoundIndex=ri;
+  while(sourceRound&&sourceRound.length>1){
+    const winners=sourceRound.map(m=>m.winner||'');
+    if(!winners.some(Boolean))break;
+    const next=[];
     for(let i=0;i<winners.length;i+=2){
-      if(winners[i+1])next.push({a:winners[i],b:winners[i+1],winner:''});
-      else if(winners[i])next.push({a:winners[i],b:'BYE',winner:winners[i]});
+      const a=winners[i]||'TBD';
+      if(i+1<winners.length){
+        const b=winners[i+1]||'TBD';
+        next.push({a,b,winner:'',preview:!(winners[i]&&winners[i+1])});
+      }else{
+        next.push({a,b:'BYE',winner:winners[i]||'',preview:!winners[i]});
+      }
     }
-    if(next.length)tourneyState.rounds.push(next);
+    if(!next.length)break;
+    tourneyState.rounds[sourceRoundIndex+1]=next;
+    // Automatically carry a BYE forward if every matchup in this round
+    // has already been decided without requiring another button click.
+    if(next.every(m=>m.winner)){
+      sourceRound=next;
+      sourceRoundIndex++;
+    }else{
+      break;
+    }
   }
+
   const winnerPlayer=tournamentSlotPlayer(name);
   tourneyState.results.push({round:ri+1,match:mi+1,winner:tournamentSlotDisplay(name),buyIn:tournamentPlayerBuyIn(winnerPlayer),payout:tournamentPlayerPayout(winnerPlayer)});
   saveTourneyState();renderTourney();
   if(previousWinner!==name){
     const winnerLabel=tournamentSlotDisplay(name);
-    const isChampion=round.length===1;
+    const isChampion=ri===tourneyState.rounds.length-1&&sourceRoundIndex===ri&&sourceRound.length===1;
     const announcement=isChampion
       ?'🏆 TOURNAMENT CHAMPION: '+winnerLabel+'! Congratulations! 🔥'
       :'🏆 TOURNAMENT RESULT — ROUND '+(ri+1)+', MATCH '+(mi+1)+': '+winnerLabel+' advances to the next round! 🔥';
@@ -1302,6 +1323,9 @@ function setTournamentWinner(ri,mi,name){
       if(status)status.textContent=chat.ok
         ?(isChampion?'Tournament champion announced in Kick chat.':'Winner announced in Kick chat.')
         :'Winner saved on the bracket, but the Kick chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');
+    }).catch(error=>{
+      const status=$('organizerStatus');
+      if(status)status.textContent='Winner saved on the bracket, but the Kick chat announcement failed: '+(error?.message||'Please reconnect Kick and try again.');
     });
   }
 }
@@ -1463,7 +1487,7 @@ $('shufflePlayers').onclick=()=>{
   saveTourneyState();renderTourney();
 };
 $('startNextMatch').onclick=async()=>{
-  if(!window.kickDashboardAuthorized||!kickSession){$('organizerStatus').textContent='Sign in with an authorized Kick organizer account to announce the next match.';return;}
+  const activeKickSession=window.danielKickSession||kickSession||'';if(!window.kickDashboardAuthorized||!activeKickSession){$('organizerStatus').textContent='Sign in with an authorized Kick organizer account to announce the next match.';return;}
   for(let ri=0;ri<tourneyState.rounds.length;ri++){
     const mi=tourneyState.rounds[ri].findIndex(m=>!m.winner&&tournamentSlotPlayer(m.a)&&tournamentSlotPlayer(m.b));
     if(mi>=0){
