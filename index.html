@@ -88,7 +88,7 @@ header{position:sticky;top:0;z-index:1000;background:#070b14ed;backdrop-filter:b
 .kick-activity-content{padding:0 20px 18px;border-top:1px solid rgba(255,255,255,.1)}
 @media(max-width:540px){.kick-activity-summary{align-items:flex-start;flex-direction:column}.kick-activity-content{padding:0 14px 14px}}
 .tool-bottom{justify-content:end}
-.tournament-player-slot{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(100px,.7fr) minmax(140px,.9fr) auto auto;align-items:center;gap:10px;padding:12px;border:1px solid #29445e;background:#0a1422;border-radius:12px}.tournament-player-slot .slot-title{grid-column:1/-1;font-weight:900;color:#e6f2ff}.tournament-player-slot .slot-details{color:#aabbd0;font-size:.85rem}.tournament-player-slot .slot-field-label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#aabbd0;font-size:.82rem;font-weight:700}.tournament-player-slot input{width:100%;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}.tournament-player-slot button{border:0;background:transparent;color:#ffad8b;font-weight:900;cursor:pointer}.tournament-player-slot button:disabled{opacity:.35;cursor:not-allowed}@media(max-width:700px){.tournament-player-slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tournament-player-slot .slot-title,.tournament-player-slot .slot-details{grid-column:1/-1}.tournament-player-slot label{min-width:0}.tournament-player-slot button{justify-self:start}}.tournament-panel{max-width:980px}.tournament-match-player{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.tournament-match-player .tool-btn{text-align:left;white-space:normal;min-height:48px}.tournament-match-player input{width:100%;max-width:220px;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}
+.tournament-player-slot{display:grid;position:relative;isolation:isolate;grid-template-columns:minmax(180px,1.4fr) minmax(100px,.7fr) minmax(140px,.9fr) auto auto;align-items:center;gap:10px;padding:12px;border:1px solid #29445e;background:#0a1422;border-radius:12px}.tournament-player-slot button{position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.tournament-player-slot .slot-title{grid-column:1/-1;font-weight:900;color:#e6f2ff}.tournament-player-slot .slot-details{color:#aabbd0;font-size:.85rem}.tournament-player-slot .slot-field-label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#aabbd0;font-size:.82rem;font-weight:700}.tournament-player-slot input{width:100%;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}.tournament-player-slot button{border:0;background:transparent;color:#ffad8b;font-weight:900;cursor:pointer}.tournament-player-slot button:disabled{opacity:.35;cursor:not-allowed}@media(max-width:700px){.tournament-player-slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tournament-player-slot .slot-title,.tournament-player-slot .slot-details{grid-column:1/-1}.tournament-player-slot label{min-width:0}.tournament-player-slot button{justify-self:start}}.tournament-panel{max-width:980px}.tournament-match-player{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.tournament-match-player .tool-btn{text-align:left;white-space:normal;min-height:48px}.tournament-match-player input{width:100%;max-width:220px;min-width:0;background:#071321;border:1px solid #315674;border-radius:9px;color:#fff;padding:9px}
 .tournament-player-game-details{display:flex;flex-direction:column;gap:4px;width:100%;padding:8px 9px;border:1px solid #315674;border-radius:9px;background:#0a1422;color:#dcecff;font-size:.82rem;overflow-wrap:anywhere}
 .tournament-player-game-details strong{color:#8ed7ff;font-size:.9rem}
 .tournament-player-game-details span{color:#aabbd0;font-size:.7rem;font-weight:900;letter-spacing:.06em}
@@ -1042,7 +1042,7 @@ function renderTourney(){
     };
     row.append(add);
     const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';
-    remove.onclick=()=>{if(p&&typeof p==='object'&&p.entryId){if(!Array.isArray(tourneyState.removedSlotEntryIds))tourneyState.removedSlotEntryIds=[];const id=String(p.entryId);if(!tourneyState.removedSlotEntryIds.includes(id))tourneyState.removedSlotEntryIds.push(id);}tourneyState.players.splice(index,1);if(Array.isArray(tourneyState.slotBuyIns))tourneyState.slotBuyIns.splice(index,1);saveTourneyState();renderTourney();};
+    remove.dataset.playerRemoveIndex=String(index);
     row.append(remove);playerList.append(row);
   });
   pending.slice(0,Math.max(0,tourneyState.limit-tourneyState.players.length)).forEach((entry,index)=>{
@@ -2223,6 +2223,26 @@ window.addEventListener('hashchange',()=>{
 })();
 </script>
 <script>
+/* Delegated player-row removal: one reliable click path for every visible player. */
+document.addEventListener('click',function(event){
+  const button=event.target&&event.target.closest?event.target.closest('#playerList button[data-player-remove-index]'):null;
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const index=Number(button.dataset.playerRemoveIndex);
+  if(!Number.isInteger(index)||index<0||index>=tourneyState.players.length)return;
+  const player=tourneyState.players[index];
+  if(player&&typeof player==='object'&&player.entryId){
+    if(!Array.isArray(tourneyState.removedSlotEntryIds))tourneyState.removedSlotEntryIds=[];
+    const id=String(player.entryId);
+    if(!tourneyState.removedSlotEntryIds.includes(id))tourneyState.removedSlotEntryIds.push(id);
+  }
+  tourneyState.players.splice(index,1);
+  if(Array.isArray(tourneyState.slotBuyIns))tourneyState.slotBuyIns.splice(index,1);
+  saveTourneyState();
+  renderTourney();
+},true);
+
 /* Tournament removal actions. Keep local and shared bracket state in sync so
    a background Bracket Guesses refresh cannot restore players after removal. */
 (function(){
