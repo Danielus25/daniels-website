@@ -180,10 +180,31 @@
     // A cleared prediction-only bracket must stay blank even while the actual
     // Tournament tab still has its own players and rounds.
     if (sharedBracket?._prediction_page_cleared === true) return [];
-    const first = sharedBracket
-      ? (Array.isArray(sharedBracket.rounds) ? (sharedBracket.rounds[0] || []) : [])
-      : (tourneyState.rounds?.[0] || []);
+
+    // Build every opening matchup from the complete published lineup. The
+    // saved tournament rounds can lag behind individual ADD actions, so they
+    // must not limit Bracket Guesses to only the first matchup.
+    const lineup = Array.isArray(sharedBracket?.players) && sharedBracket.players.length
+      ? sharedBracket.players
+      : (Array.isArray(tourneyState.bracketPlayers) ? tourneyState.bracketPlayers : []);
+    const limit = Math.max(2, Number(sharedBracket?.limit || tourneyState.limit) || 8);
+    const playerCount = Math.min(limit, lineup.length);
+    let first = [];
+    if (playerCount) {
+      for (let i = 0; i < playerCount; i += 2) {
+        first.push({
+          a: 'Player ' + (i + 1),
+          b: i + 1 < playerCount ? 'Player ' + (i + 2) : 'BYE',
+          winner: ''
+        });
+      }
+    } else {
+      first = sharedBracket
+        ? (Array.isArray(sharedBracket.rounds) ? (sharedBracket.rounds[0] || []) : [])
+        : (tourneyState.rounds?.[0] || []);
+    }
     if (!first.length) return [];
+
     const old = draft?.rounds || [];
     const rounds = [first.map((match, index) => ({
       a: match.a,
@@ -191,8 +212,8 @@
       winner: [match.a, match.b].includes(old[0]?.[index]?.winner) ? old[0][index].winner : ''
     }))];
 
-    // Render the complete bracket immediately. Later-round opponents remain TBD
-    // until the viewer picks winners in the preceding round.
+    // Render every round. Later-round opponents remain TBD until the viewer
+    // picks winners in the preceding round.
     while (rounds[rounds.length - 1].length > 1) {
       const previous = rounds[rounds.length - 1];
       const next = [];
