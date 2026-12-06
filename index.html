@@ -1275,6 +1275,7 @@ function setTournamentWinner(ri,mi,name){
       return;
     }
   }
+  const previousWinner=match.winner||'';
   match.winner=name;
   tourneyState.results=tourneyState.results.filter(r=>r.round<ri+1||(r.round===ri+1&&r.match!==mi+1));
   tourneyState.rounds=tourneyState.rounds.slice(0,ri+1);
@@ -1290,6 +1291,19 @@ function setTournamentWinner(ri,mi,name){
   const winnerPlayer=tournamentSlotPlayer(name);
   tourneyState.results.push({round:ri+1,match:mi+1,winner:tournamentSlotDisplay(name),buyIn:tournamentPlayerBuyIn(winnerPlayer),payout:tournamentPlayerPayout(winnerPlayer)});
   saveTourneyState();renderTourney();
+  if(previousWinner!==name){
+    const winnerLabel=tournamentSlotDisplay(name);
+    const isChampion=round.length===1;
+    const announcement=isChampion
+      ?'🏆 TOURNAMENT CHAMPION: '+winnerLabel+'! Congratulations! 🔥'
+      :'🏆 TOURNAMENT RESULT — ROUND '+(ri+1)+', MATCH '+(mi+1)+': '+winnerLabel+' advances to the next round! 🔥';
+    sendTournamentChatAnnouncement(announcement).then(chat=>{
+      const status=$('organizerStatus');
+      if(status)status.textContent=chat.ok
+        ?(isChampion?'Tournament champion announced in Kick chat.':'Winner announced in Kick chat.')
+        :'Winner saved on the bracket, but the Kick chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');
+    });
+  }
 }
 function renderTournamentWinners(){
   const list=$('winnerResults');if(!list)return;list.innerHTML='';
