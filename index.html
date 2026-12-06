@@ -1922,7 +1922,6 @@ $('clearGames').onclick=()=>{if(!confirm('Clear the game wheel?'))return;wheelGa
 $('editGame').onclick=()=>{if(!wheelGames.length){alert('Add a game first.');return;}const old=prompt('Which game do you want to edit? Enter its current name:',wheelGames[0]);if(old===null)return;const index=wheelGames.findIndex(x=>x.toLowerCase()===old.trim().toLowerCase());if(index<0){alert('That game was not found.');return;}const updated=prompt('Enter the updated game name:',wheelGames[index]);if(updated===null||!updated.trim())return;wheelGames[index]=updated.trim();saveWheelLists();renderWheels();};
 function renderWheelSettings(){$('wheelAutoAdd').textContent=wheelSettings.autoAdd?'ON':'OFF';$('wheelAutoAdd').setAttribute('aria-pressed',String(wheelSettings.autoAdd));$('wheelAutoAdd').classList.toggle('primary',wheelSettings.autoAdd);$('wheelDuplicates').textContent=wheelSettings.duplicates?'ON':'OFF';$('wheelDuplicates').setAttribute('aria-pressed',String(wheelSettings.duplicates));$('wheelDuplicates').classList.toggle('primary',wheelSettings.duplicates);$('wheelEntriesPerPerson').value=String(wheelSettings.perPerson);$('wheelAutoStatus').textContent=wheelSettings.autoAdd?'ON — accepted !slot requests can add the viewer and requested game to the shared wheels.':'OFF — !slot calls still work normally, but nothing is added to either wheel.';}
 $('wheelAutoAdd').onclick=()=>{wheelSettings.autoAdd=!wheelSettings.autoAdd;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};$('wheelDuplicates').onclick=()=>{wheelSettings.duplicates=!wheelSettings.duplicates;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};$('saveWheelSettings').onclick=()=>{wheelSettings.perPerson=Math.max(1,Math.min(20,Number($('wheelEntriesPerPerson').value)||1));try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};
-function addSlotToWheels(viewer,game){if(!wheelSettings.autoAdd)return;const name=String(viewer||'').trim().replace(/^@/,'');const title=String(game||'').trim();if(!name||!title)return;const existing=wheelNames.filter(x=>x.toLowerCase()===name.toLowerCase()).length;if(existing<wheelSettings.perPerson&&(wheelSettings.duplicates||!existing))wheelNames.push(name);if(wheelSettings.duplicates||!wheelGames.some(x=>x.toLowerCase()===title.toLowerCase()))wheelGames.push(title);saveWheelLists();renderWheels();}
 function spinWheelToIndex(items,discId,resultId,label,index){
  const chosen=items[index],disc=$(discId),step=360/items.length;
  const target=((360-((index+0.5)*step))%360+360)%360;
@@ -2310,24 +2309,6 @@ $('cozySupersLast').onclick=()=>{const order=['Regular','Gamba','Epic','Super'];
 $('clearCozyBonusList').onclick=()=>{if(!confirm('Clear all Cozies bonuses?'))return;cozyBonusState.entries=[];saveCozyBonusState();renderCozies();};
 $('addCozyBonus').onclick=()=>{const viewer=$('cozyBonusViewer').value.trim().replace(/^@/,''),game=$('cozyBonusGame').value.trim(),type=$('cozyBonusType').value,spinCost=Number($('cozyBonusSpinCost').value||0),value=Number($('cozyBonusValue').value||0);if(!game||!viewer){alert('Enter both the viewer and game name.');return;}if(!Number.isFinite(spinCost)||spinCost<0||!Number.isFinite(value)||value<0){alert('Enter valid dollar amounts.');return;}if(!cozyBonusState.duplicateCalls&&cozyBonusState.entries.some(b=>b.game.toLowerCase()===game.toLowerCase())){alert('That game is already in Cozies. Turn duplicate calls ON to allow it.');return;}cozyBonusState.entries.push({viewer,game,type,spinCost,value,payout:0,opened:false});saveCozyBonusState();$('cozyBonusViewer').value='';$('cozyBonusGame').value='';$('cozyBonusSpinCost').value='';$('cozyBonusValue').value='';renderCozies();};
 
-function normalizeSlotUser(name){return String(name||'').trim().replace(/^@/,'').toLowerCase();}
-function addSlotRequest(queue,viewer,game){
- const who=String(viewer||'').trim().replace(/^@/,'');const title=String(game||'').trim();
- if(!who||!title)return {ok:false,message:'Use !slot followed by a game name.'};
- if(queue.some(item=>normalizeSlotUser(item.viewer)===normalizeSlotUser(who)))return {ok:false,message:'You already have a pending request. Use !editslot to change it.'};
- queue.push({viewer:who,game:title,requestedAt:Date.now()});return {ok:true,message:'Your game was added to the queue.'};
-}
-function editSlotRequest(queue,viewer,game){
- const who=normalizeSlotUser(viewer),title=String(game||'').trim();const item=queue.find(x=>normalizeSlotUser(x.viewer)===who);
- if(!item)return {ok:false,message:'You do not have a pending slot request to edit.'};
- if(!title)return {ok:false,message:'Use !editslot followed by your new game name.'};
- item.game=title;return {ok:true,message:'Your pending game was updated. Your place in line stayed the same.'};
-}
-/* These handlers are ready for a future shared BotRix/backend bridge; browser storage is not live chat integration. */
-window.danielSlotCommands={
- slot(viewer,game){const queue=bonusState.queueOn?bonusState.queue:cozyQueueState.queueOn?cozyQueueState.queue:null;if(!queue)return {ok:false,message:'Slot calls are currently OFF.'};const result=addSlotRequest(queue,viewer,game,queue===cozyQueueState.queue?cozyBonusState.callLimit:1);if(result.ok){addSlotToWheels(viewer,game);if(queue===bonusState.queue){saveBonusState();renderBonusHunt();}else{saveCozyQueueState();renderCozies();}}return result;},
- editslot(viewer,game){const queue=bonusState.queueOn?bonusState.queue:cozyQueueState.queueOn?cozyQueueState.queue:null;if(!queue)return {ok:false,message:'Slot calls are currently OFF.'};const result=editSlotRequest(queue,viewer,game);if(result.ok){if(queue===bonusState.queue){saveBonusState();renderBonusHunt();}else{saveCozyQueueState();renderCozies();}}return result;}
-};
 renderCozyQueue();
 renderCozies();
 
