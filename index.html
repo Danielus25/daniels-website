@@ -389,7 +389,7 @@ body:has(#randomizer.active){
       <div class="tool-actions">
         <button type="button" class="tool-btn" id="restorePlayers">↩ RESTORE SAVED PLAYERS</button>
         <button type="button" class="tool-btn danger" id="removeSavedPlayers">🗑️ REMOVE SAVED PLAYERS</button>
-        <button type="button" class="tool-btn danger" id="removeBracketPlayers">Remove players</button>
+        <button type="button" class="tool-btn danger" id="removeAllPlayers">REMOVE ALL PLAYERS</button>
       </div>
       <h3>Tournament brackets</h3>
       <p class="muted" id="bracketSummary" style="display:none"></p>
@@ -398,7 +398,7 @@ body:has(#randomizer.active){
         <button class="tool-btn primary" id="startNextMatch">▶️ START NEXT MATCH</button>
         <button class="tool-btn" id="shufflePlayers">🔀 Shuffle players</button>
         <button class="tool-btn" id="printBracket">Print bracket</button>
-        <button class="tool-btn danger" id="removeBracketPlayersSecondary">🗑️ REMOVE PLAYERS</button>
+        <button class="tool-btn danger" id="removeBracketPlayersSecondary">🗑️ REMOVE ALL BRACKET PLAYERS</button>
         <button class="tool-btn" id="saveBracket">Save bracket</button>
         <button class="tool-btn" id="newTournament">New tournament</button>
       </div>
@@ -731,14 +731,14 @@ document.querySelector('[data-home]').addEventListener('click',e=>{e.preventDefa
 document.getElementById('year').textContent=new Date().getFullYear();
 
 const tourneyStoreKey='danielus25_tournament_preview_v2';
-let tourneyState={name:'',limit:8,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],savedPlayers:[],rounds:[],results:[],activeMatch:null,slotBuyIns:[]};
+let tourneyState={name:'',limit:8,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],bracketPlayers:[],savedPlayers:[],rounds:[],results:[],activeMatch:null,slotBuyIns:[]};
 // Initialized before Tournament rendering; synchronized from the shared API once loaded.
 let sharedQueueEnabled=false;
 // Restoring the saved list must not initialize or rebuild tournament rounds.
 let restoringSavedPlayersOnly=false;
 try{
   const saved=JSON.parse(localStorage.getItem(tourneyStoreKey)||'null');
-  if(saved&&Array.isArray(saved.players)&&Array.isArray(saved.rounds))tourneyState={...tourneyState,...saved};
+  if(saved&&Array.isArray(saved.players)&&Array.isArray(saved.rounds)){tourneyState={...tourneyState,...saved};if(!Array.isArray(saved.bracketPlayers))tourneyState.bracketPlayers=JSON.parse(JSON.stringify(saved.players));}
 }catch(e){}
 
 const $=id=>document.getElementById(id);
@@ -746,10 +746,10 @@ const $=id=>document.getElementById(id);
 /* Tournament control safety net: keep these controls operational even if a
    later page initializer fails before assigning their individual handlers. */
 document.addEventListener('click',async function(event){
-  const button=event.target&&event.target.closest?event.target.closest('#restorePlayers,#removeSavedPlayers,#removeBracketPlayers'):null;
+  const button=event.target&&event.target.closest?event.target.closest('#restorePlayers,#removeSavedPlayers,#removeAllPlayers,#removeBracketPlayersSecondary'):null;
   if(!button)return;
   // The independent end-of-document handler owns all remove actions.
-  if(button.id==='removeSavedPlayers'||button.id==='removeBracketPlayers'||button.id==='removeBracketPlayersSecondary')return;
+  if(button.id==='removeSavedPlayers'||button.id==='removeAllPlayers'||button.id==='removeBracketPlayersSecondary')return;
   if(false){
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -777,7 +777,7 @@ document.addEventListener('click',async function(event){
       if(status)status.textContent='Saved players removed.';
     }else if(button.id==='removeBracketPlayers'){
       if(!confirm('Remove all current bracket players?'))return;
-      tourneyState.players=[];tourneyState.rounds=[];tourneyState.results=[];
+      tourneyState.bracketPlayers=[];tourneyState.rounds=[];tourneyState.results=[];
       saveTourneyState();renderTourney();
     }
   }catch(error){
@@ -968,7 +968,7 @@ function tournamentBracketSlots(){
 }
 function tournamentSlotPlayer(slot){
   const match=String(slot||'').match(/^Player (\d+)$/);
-  return match?tourneyState.players[Number(match[1])-1]||null:null;
+  return match?tourneyState.bracketPlayers[Number(match[1])-1]||null:null;
 }
 function tournamentSlotDisplay(slot){
   const match=String(slot||'').match(/^Player (\d+)$/);
@@ -1040,6 +1040,7 @@ function renderTourney(){
     add.title='Add the current player list to the tournament bracket';
     add.onclick=()=>{
       if(tourneyState.rounds.length&&!confirm('Rebuild the bracket using the current player list? This will reset match progress.'))return;
+      tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
       tourneyState.rounds=[buildTournamentFirstRound()];
       tourneyState.results=[];
       tourneyState.activeMatch=null;
@@ -1076,6 +1077,7 @@ function renderTourney(){
       if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){$('queueImportStatus').textContent='That game is already in use.';return;}
       const player={name,game,buyIn,slotType,entryId:entry.id};
       tourneyState.players.push(player);
+      tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
       tourneyState.rounds=[buildTournamentFirstRound()];
       tourneyState.results=[];
       tourneyState.activeMatch=null;
@@ -1280,7 +1282,7 @@ function renderTournamentWinners(){
     const label=document.createElement('strong');label.textContent='Round '+r.round+' · Match '+r.match+' — '+r.winner;
     const payout=document.createElement('span');
     const playerName=String(r.winner||'').replace(/^Player \d+ — @/,'').replace(/^@/,'');
-    const player=tourneyState.players.find(p=>tournamentPlayerLabel(p).toLowerCase()===playerName.toLowerCase());
+    const player=tourneyState.bracketPlayers.find(p=>tournamentPlayerLabel(p).toLowerCase()===playerName.toLowerCase());
     const buy=Number(r.buyIn||0),paid=Number(r.payout||0);payout.textContent='Buy-in: $'+buy.toFixed(2)+' · Payout: $'+paid.toFixed(2)+(buy>0?' · '+(paid/buy).toFixed(2)+'x':'');
     row.append(label,payout);list.append(row);
   });
@@ -1296,6 +1298,7 @@ function addTournamentPlayer(name,game,buyIn){
   if(count>=cap){alert(name+' has reached the entries-per-person limit.');return false;}
   if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>(p.game||'').trim().toLowerCase()===game.toLowerCase())){alert('That game is already in use.');return false;}
   tourneyState.players.push({name,game,buyIn:Number(tourneyState.slotBuyIns?.[tourneyState.players.length]??buyIn)||0});
+  tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
   tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];
   if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
   saveTourneyState();renderTourney();if(!tourneyState.open)publishTournamentConfig();return true;
@@ -1365,6 +1368,7 @@ $('addAllQueue').onclick=async()=>{
   }
   if(added){
     tourneyState.pendingSlotEntries=pending.filter(entry=>!addedIds.includes(String(entry.id)));
+    tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
     tourneyState.rounds=[buildTournamentFirstRound()];
     tourneyState.results=[];tourneyState.activeMatch=null;
     if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
@@ -1450,7 +1454,7 @@ $('clearWinners').onclick=()=>{if(!confirm('Clear all saved tournament winners a
 $('newTournament').onclick=()=>$('clearTourney').click();
 $('clearTourney').onclick=async()=>{
   if(!confirm('Clear players and start a new tournament?'))return;
-  const keepLimit=tourneyState.limit;tourneyState={name:'',limit:keepLimit,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],savedPlayers:[],rounds:[],results:[],activeMatch:null};saveTourneyState();renderTourney();if(typeof window.resetTournamentPredictions==='function')await window.resetTournamentPredictions();
+  const keepLimit=tourneyState.limit;tourneyState={name:'',limit:keepLimit,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],bracketPlayers:[],savedPlayers:[],rounds:[],results:[],activeMatch:null};saveTourneyState();renderTourney();if(typeof window.resetTournamentPredictions==='function')await window.resetTournamentPredictions();
   if(kickSession&&window.kickDashboardAuthorized){try{const response=await fetch(BONUS_HUNT_API_URL+'/tournament-slots/clear',{method:'POST',headers:{Authorization:'Bearer '+kickSession}});if(!response.ok)throw new Error('Could not clear pending Tournament slot requests.');$('queueImportStatus').textContent='Tournament reset. Pending REG/SUPER slot requests cleared.';}catch(error){$('queueImportStatus').textContent=error.message;}}
 };
 renderTourney();
@@ -2081,7 +2085,7 @@ function publishObsSnapshot(){
   obsPublishBusy=true;
   try{
    const snapshot={
-    tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.players||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
+    tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.bracketPlayers||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
     wheel:{names:wheelNames||[],games:wheelGames||[],settings:wheelSettings||{},lastSpin:wheelLastSpin||null},
     bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn},
     cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[]},
@@ -2257,7 +2261,7 @@ document.addEventListener('click',function(event){
 (function(){
   document.addEventListener('click',async function(event){
     const button=event.target&&event.target.closest
-      ?event.target.closest('#removeSavedPlayers,#removeBracketPlayers,#removeBracketPlayersSecondary')
+      ?event.target.closest('#removeSavedPlayers,#removeAllPlayers,#removeBracketPlayersSecondary')
       :null;
     if(!button)return;
     event.preventDefault();
@@ -2270,6 +2274,17 @@ document.addEventListener('click',function(event){
         if(status)status.textContent='Saved player list removed. Current bracket players were not changed.';
         return;
       }
+      if(button.id==='removeAllPlayers'){
+        tourneyState.players=[];saveTourneyState(false);renderTourney();
+        if(status)status.textContent='Players list cleared. The current bracket was not changed.';
+        return;
+      }
+      if(button.id==='removeBracketPlayersSecondary'){
+        tourneyState.bracketPlayers=[];tourneyState.rounds=[];tourneyState.results=[];tourneyState.activeMatch=null;
+        saveTourneyState();renderTourney();
+        if(status)status.textContent='Bracket players cleared. The Players list was not changed.';
+        return;
+      }
       if(typeof kickSession==='undefined'||!kickSession||!window.kickDashboardAuthorized){
         if(status)status.textContent='Sign in with Daniel or Jessica’s authorized Kick account to remove Tournament players.';
         return;
@@ -2280,7 +2295,7 @@ document.addEventListener('click',function(event){
       });
       const clearResult=await clearResponse.json().catch(()=>({}));
       if(!clearResponse.ok)throw new Error(clearResult.error||'Could not clear saved Tournament slot requests. No players were removed.');
-      tourneyState.players=[];
+      tourneyState.bracketPlayers=[];
       tourneyState.pendingSlotEntries=[];
       tourneyState.removedSlotEntryIds=[];
       tourneyState.rounds=[];
