@@ -378,7 +378,7 @@
       }
 
       const hasRemoteBracket = Array.isArray(sharedBracket?.rounds) && sharedBracket.rounds.length > 0;
-      const hasLocalBracket = Array.isArray(tourneyState.players) && tourneyState.players.length > 0;
+      const hasLocalBracket = Array.isArray(tourneyState.bracketPlayers) && tourneyState.bracketPlayers.length > 0;
       const hasLocalEdit = !!tourneyState.updatedAt;
       const localDirty = !!tourneyState.bracketSyncPending;
       const localUpdatedAt = Date.parse(tourneyState.updatedAt || '') || 0;
@@ -388,7 +388,7 @@
       // can resurrect players immediately after they are removed.
       const remoteIsNewer = hasRemoteBracket && !localDirty && (!hasLocalEdit || remoteUpdatedAt > localUpdatedAt);
       if (hasRemoteBracket && (!window.kickDashboardAuthorized || remoteIsNewer)) {
-        tourneyState = { ...tourneyState, ...sharedBracket, bracketPlayers: Array.isArray(sharedBracket.players) ? sharedBracket.players : [], guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt, bracketSyncPending: false };
+        tourneyState = { ...tourneyState, ...sharedBracket, players: Array.isArray(tourneyState.players) ? tourneyState.players : [], bracketPlayers: Array.isArray(sharedBracket.players) ? sharedBracket.players : [], guessesOn: settings.enabled, guessesLocked: settings.locked, updatedAt: sharedBracketUpdatedAt, bracketSyncPending: false };
         try { localStorage.setItem('danielus25_tournament_preview_v2', JSON.stringify(tourneyState)); } catch {}
         if (typeof renderTourney === 'function') renderTourney();
       } else if (window.kickDashboardAuthorized && (hasLocalBracket || hasLocalEdit || localDirty) && sharedBracket?._prediction_page_cleared !== true) {
