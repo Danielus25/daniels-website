@@ -951,7 +951,7 @@ kickSignInButton?.addEventListener('click',async(event)=>{
   // A stale or unverified token must never trap the button in a fake signed-in state.
   window.location.assign(KICK_AUTH_URL+'/login');
 });
-function saveTourneyState(sync=true){tourneyState.updatedAt=new Date().toISOString();try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot(); if(typeof window.queuePredictionBracketSync==='function')window.queuePredictionBracketSync();}
+function saveTourneyState(sync=true){tourneyState.updatedAt=new Date().toISOString();if(sync&&window.kickDashboardAuthorized)tourneyState.bracketSyncPending=true;try{localStorage.setItem(tourneyStoreKey,JSON.stringify(tourneyState));}catch(e){} if(sync&&typeof publishTournamentConfig==='function') publishTournamentConfig(); publishObsSnapshot(); if(typeof window.queuePredictionBracketSync==='function')window.queuePredictionBracketSync();}
 function tournamentPlayerLabel(p){return typeof p==='string'?p:(p.name||'Player');}
 function tournamentPlayerGame(p){return typeof p==='string'?'':(p.game||'');}
 function tournamentPlayerBuyIn(p){return typeof p==='string'?0:Number(p.buyIn||0);}
@@ -2223,8 +2223,8 @@ window.addEventListener('hashchange',()=>{
 })();
 </script>
 <script>
-/* Independent Tournament remove-button handler. Kept in its own script so a
-   runtime problem in the main page initializer cannot leave these buttons dead. */
+/* Tournament removal actions. Keep local and shared bracket state in sync so
+   a background Bracket Guesses refresh cannot restore players after removal. */
 (function(){
   document.addEventListener('click',async function(event){
     const button=event.target&&event.target.closest
@@ -2235,41 +2235,31 @@ window.addEventListener('hashchange',()=>{
     event.stopImmediatePropagation();
     const status=document.getElementById('queueImportStatus');
     try{
-      const key='danielus25_tournament_preview_v2';
-      let state=JSON.parse(localStorage.getItem(key)||'{}');
-      if(!state||typeof state!=='object')state={};
       if(button.id==='removeSavedPlayers'){
-        state.savedPlayers=[];
-        localStorage.setItem(key,JSON.stringify(state));
-        if(typeof tourneyState!=='undefined')tourneyState.savedPlayers=[];
+        tourneyState.savedPlayers=[];
+        saveTourneyState(false);
         if(status)status.textContent='Saved player list removed. Current bracket players were not changed.';
-      }else{
-        // Clear server-side pending !slot imports too; otherwise the
-        // one-second Tournament sync immediately adds those players again.
-        if(typeof kickSession==='undefined'||!kickSession||!window.kickDashboardAuthorized){
-          if(status)status.textContent='Sign in with Daniel or Jessica’s authorized Kick account to remove Tournament players.';
-          return;
-        }
-        const clearResponse=await fetch('https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt/tournament-slots/clear',{
-          method:'POST',
-          headers:{Authorization:'Bearer '+kickSession}
-        });
-        const clearResult=await clearResponse.json().catch(()=>({}));
-        if(!clearResponse.ok)throw new Error(clearResult.error||'Could not clear saved Tournament slot requests. No players were removed.');
-        state.players=[];
-        state.rounds=[];
-        state.results=[];
-        state.activeMatch=null;
-        localStorage.setItem(key,JSON.stringify(state));
-        if(typeof tourneyState!=='undefined'){
-          tourneyState.players=[];
-          tourneyState.rounds=[];
-          tourneyState.results=[];
-          tourneyState.activeMatch=null;
-          if(typeof renderTourney==='function')renderTourney();
-        }
-        if(status)status.textContent='Tournament players and pending saved !slot requests have been cleared.';
+        return;
       }
+      if(typeof kickSession==='undefined'||!kickSession||!window.kickDashboardAuthorized){
+        if(status)status.textContent='Sign in with Daniel or Jessica’s authorized Kick account to remove Tournament players.';
+        return;
+      }
+      const clearResponse=await fetch('https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt/tournament-slots/clear',{
+        method:'POST',
+        headers:{Authorization:'Bearer '+kickSession}
+      });
+      const clearResult=await clearResponse.json().catch(()=>({}));
+      if(!clearResponse.ok)throw new Error(clearResult.error||'Could not clear saved Tournament slot requests. No players were removed.');
+      tourneyState.players=[];
+      tourneyState.pendingSlotEntries=[];
+      tourneyState.removedSlotEntryIds=[];
+      tourneyState.rounds=[];
+      tourneyState.results=[];
+      tourneyState.activeMatch=null;
+      saveTourneyState();
+      if(typeof renderTourney==='function')renderTourney();
+      if(status)status.textContent='Tournament players and pending saved !slot requests have been cleared.';
     }catch(error){
       if(status)status.textContent='Could not remove Tournament players: '+(error&&error.message?error.message:'please refresh and try again.');
     }
