@@ -603,7 +603,7 @@ body:has(#randomizer.active){
   <section class="page" id="giveaways" role="tabpanel">
     <div class="heading"><h2>🎁 LIVE CHAT GIVEAWAY</h2><p>Choose a word for chat to type. One entry per Kick account. Activity and subscriber odds are optional.</p></div>
     <div class="giveaway-shell">
-      <div class="giveaway-topline"><span class="giveaway-live-dot"></span><strong id="giveawayStatus">OFFLINE · ENTRIES PAUSED</strong><span class="giveaway-preview-tag">MANAGER PREVIEW</span></div>
+      <div class="giveaway-topline"><span class="giveaway-live-dot"></span><strong id="giveawayStatus">OFFLINE · ENTRIES PAUSED</strong><span class="giveaway-preview-tag">LIVE GIVEAWAY</span></div>
       <div class="giveaway-section">
         <label class="tool-field giveaway-keyword-field">Giveaway keyword
           <div class="giveaway-keyword-row"><input id="giveawayKeyword" maxlength="30" value="" placeholder="Enter keyword"><button class="tool-btn primary" id="saveGiveawayKeyword" type="button">SAVE WORD</button></div>
@@ -646,7 +646,7 @@ body:has(#randomizer.active){
         <div class="giveaway-heading-row"><h3>🏆 WINNERS</h3><button class="tool-btn danger" id="clearGiveawayWinners" type="button">CLEAR</button></div>
         <div id="giveawayWinners" class="tool-list"><div class="empty-state">No winners yet.</div></div>
       </div>
-      <p class="tool-note">Preview mode: entries and winners are stored in this browser. Live Kick chat collection, verified subscriber status, shared entries, activity tracking, claim countdowns, and automatic chat announcements require Daniel's own bot/backend connection.</p>
+      <p class="tool-note">Live entries are collected from Kick chat, one entry per Kick account. Subscriber odds, inactivity cleanup, winner claim timers, and chat announcements are handled through Daniel's separate backend. Kick webhooks must be enabled for the Daniel app with the webhook URL shown in the setup instructions.</p>
     </div>
   </section>
 
@@ -1997,84 +1997,122 @@ $('closeSingleWheelResults').onclick=()=>{$('singleWheelResultsModal').close();l
 renderWheels();renderWheelSettings();
 
 const giveawayStoreKey='danielus25_giveaway_preview_v1';
-let giveaway={open:false,keyword:'',entries:[],winner:'',winners:[],subLuckMultiplier:1,activityTimer:0,claimTimer:15};
-try{
- const saved=JSON.parse(localStorage.getItem(giveawayStoreKey)||'null');
- if(saved&&Array.isArray(saved.entries)){
-  giveaway={...giveaway,...saved};
-  giveaway.entries=giveaway.entries.map(entry=>typeof entry==='string'?{name:entry,subscriber:false,lastActive:Date.now()}:({...entry,name:String(entry.name||entry.viewer||''),subscriber:!!entry.subscriber,lastActive:Number(entry.lastActive)||Date.now()}));
-  if(!Array.isArray(giveaway.winners))giveaway.winners=[];
- }
-}catch(e){}
-function saveGiveaway(){try{localStorage.setItem(giveawayStoreKey,JSON.stringify(giveaway));}catch(e){} publishObsSnapshot();}
+let giveaway={open:false,keyword:'',entries:[],winner:'',winners:[],subLuckMultiplier:1,activityTimer:0,claimTimer:20,status:'inactive'};
+function applySharedGiveawayState(data){
+ const state=data?.state||{},entries=Array.isArray(data?.entries)?data.entries:[],winners=Array.isArray(data?.winners)?data.winners:[];
+ const before=JSON.stringify(giveaway);
+ giveaway={
+  open:state.status==='active'&&!!state.entries_open,
+  keyword:String(state.keyword||''),
+  entries:entries.map(x=>({id:x.id,userId:x.kick_user_id,name:x.username,subscriber:!!x.is_subscriber,lastActive:x.last_activity_at})),
+  winner:winners.length?String(winners[winners.length-1].username||''):'',
+  winners:winners.map(x=>({id:x.id,name:x.username,date:x.drawn_at?new Date(x.drawn_at).toLocaleString():'',claim_status:x.claim_status,claim_deadline:x.claim_deadline,winner_number:x.winner_number})),
+  subLuckMultiplier:Number(state.subscriber_multiplier)||1,
+  activityTimer:Number(state.inactivity_minutes)||0,
+  claimTimer:Number(state.claim_seconds)||20,
+  status:String(state.status||'inactive'),
+  entriesOpen:!!state.entries_open
+ };
+ try{localStorage.setItem(giveawayStoreKey,JSON.stringify(giveaway));}catch(e){}
+ renderGiveaway();
+ if(before!==JSON.stringify(giveaway))publishObsSnapshot();
+}
+async function giveawayRequest(route,body){
+ const session=window.danielKickSession||kickSession||'';
+ if(!session||!window.kickDashboardAuthorized)throw new Error('Sign in with an authorized organizer Kick account first.');
+ const response=await fetch(BONUS_HUNT_API_URL+'/'+route,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify(body||{})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||'The giveaway action failed.');
+ return result;
+}
+async function loadSharedGiveawayState(){
+ try{
+  const response=await fetch(BONUS_HUNT_API_URL+'/giveaway-state?ts='+Date.now(),{cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Could not load the live giveaway.');
+  applySharedGiveawayState(result);
+  $('giveawayEntryStatus').textContent='';
+ }catch(error){$('giveawayEntryStatus').textContent=error.message||'Giveaway could not refresh.';}
+}
 function renderGiveaway(){
- $('giveawayKeyword').value=giveaway.keyword;
- $('giveawayActivityTimer').value=String(giveaway.activityTimer||0);
- $('giveawayClaimTimer').value=String(giveaway.claimTimer||15);
+ if(document.activeElement!==$('giveawayKeyword'))$('giveawayKeyword').value=giveaway.keyword;
+ if(document.activeElement!==$('giveawayActivityTimer'))$('giveawayActivityTimer').value=String(giveaway.activityTimer||0);
+ $('giveawayClaimTimer').value=String(giveaway.claimTimer||20);
  $('giveawaySubLuckMultiplier').value=String(Math.max(1,Math.min(6,Number(giveaway.subLuckMultiplier)||1)));
- $('giveawayStatus').textContent=giveaway.open?'LIVE · ENTRIES OPEN':'OFFLINE · ENTRIES PAUSED';
- $('giveawayToggle').textContent=giveaway.open?'ON':'OFF';
- $('giveawayToggle').setAttribute('aria-pressed',giveaway.open?'true':'false');
- $('giveawayToggle').classList.toggle('primary',giveaway.open);
+ const status=giveaway.status==='active'?(giveaway.entriesOpen?'LIVE · ENTRIES OPEN':'LIVE · ENTRIES PAUSED'):giveaway.status==='closed'?'GIVEAWAY CLOSED':'OFFLINE · GIVEAWAY NOT STARTED';
+ $('giveawayStatus').textContent=status;
+ $('giveawayToggle').textContent=giveaway.status==='active'?(giveaway.entriesOpen?'PAUSE ENTRIES':'REOPEN ENTRIES'):'START GIVEAWAY';
+ $('giveawayToggle').setAttribute('aria-pressed',giveaway.entriesOpen?'true':'false');
+ $('giveawayToggle').classList.toggle('primary',giveaway.entriesOpen);
  $('giveawayCount').textContent=String(giveaway.entries.length);
  $('giveawayEntries').innerHTML='';
  if(!giveaway.entries.length)$('giveawayEntries').innerHTML='<div class="empty-state">No one has entered yet. Entries appear here as chat types the keyword.</div>';
  giveaway.entries.forEach((entry,i)=>{
   const row=document.createElement('div');row.className='player-row';
-  const label=document.createElement('span');const odds=entry.subscriber?Number(giveaway.subLuckMultiplier||1):1;
-  label.textContent=(i+1)+'. @'+entry.name+(entry.subscriber?' · SUB':'')+' · '+odds+'x tickets';
-  const remove=document.createElement('button');remove.type='button';remove.textContent='REMOVE';remove.onclick=()=>{giveaway.entries.splice(i,1);saveGiveaway();renderGiveaway();};
-  row.append(label,remove);$('giveawayEntries').append(row);
+  const label=document.createElement('span');label.textContent=(i+1)+'. @'+entry.name+(entry.subscriber?' · SUB':'')+' · '+(entry.subscriber?giveaway.subLuckMultiplier:1)+'x tickets';
+  const activity=document.createElement('small');activity.textContent=entry.lastActive?new Date(entry.lastActive).toLocaleTimeString():'';
+  const remove=document.createElement('button');remove.type='button';remove.textContent='REMOVE';remove.hidden=!window.kickDashboardAuthorized;
+  remove.onclick=async()=>{try{await giveawayRequest('giveaway-remove-entry',{id:entry.id});await loadSharedGiveawayState();}catch(error){$('giveawayEntryStatus').textContent=error.message;}};
+  row.append(label,activity,remove);$('giveawayEntries').append(row);
  });
  $('giveawayWinners').innerHTML='';
  if(!giveaway.winners.length)$('giveawayWinners').innerHTML='<div class="empty-state">No winners yet.</div>';
- giveaway.winners.forEach((winner,i)=>{const row=document.createElement('div');row.className='player-row';const label=document.createElement('strong');label.textContent=(i+1)+'. 🏆 @'+winner.name;const time=document.createElement('span');time.textContent=winner.date||'';row.append(label,time);$('giveawayWinners').append(row);});
- $('drawGiveaway').disabled=giveaway.open||!giveaway.entries.length;
+ giveaway.winners.forEach((winner,i)=>{
+  const row=document.createElement('div');row.className='player-row';
+  const label=document.createElement('strong');label.textContent='#'+(winner.winner_number||i+1)+' 🏆 @'+winner.name;
+  const status=document.createElement('span');status.textContent=winner.claim_status==='claimed'?'CLAIMED ✓':winner.claim_status==='expired'?'EXPIRED':'CLAIM PENDING';
+  row.append(label,status);$('giveawayWinners').append(row);
+ });
+ const pending=giveaway.winners.some(w=>w.claim_status==='pending'&&new Date(w.claim_deadline).getTime()>Date.now());
+ $('drawGiveaway').disabled=giveaway.entriesOpen||!giveaway.entries.length||pending;
 }
-$('saveGiveawayKeyword').onclick=()=>{const word=$('giveawayKeyword').value.trim().replace(/^!/,'');if(!word){alert('Enter a keyword first.');return;}giveaway.keyword=word;saveGiveaway();$('giveawayEntryStatus').textContent='Entry keyword saved: !'+word;};
-$('giveawayToggle').onclick=()=>{
- if(!giveaway.open){const word=$('giveawayKeyword').value.trim().replace(/^!/,'');if(!word){alert('Save an entry keyword first.');return;}giveaway.keyword=word;giveaway.open=true;giveaway.winner='';saveGiveaway();$('giveawayEntryStatus').textContent='Giveaway is ON. Viewers can enter by typing: '+giveaway.keyword;}
- else{giveaway.open=false;saveGiveaway();$('giveawayEntryStatus').textContent='Giveaway is OFF. Entries are paused.';}
- renderGiveaway();
+$('saveGiveawayKeyword').onclick=async()=>{
+ const word=$('giveawayKeyword').value.trim().replace(/^!/,'');
+ if(!word){$('giveawayEntryStatus').textContent='Enter a keyword first.';return;}
+ try{const result=await giveawayRequest('giveaway-settings',{keyword:word});if(result.state)applySharedGiveawayState({state:result.state,entries:giveaway.entries.map(x=>({id:x.id,kick_user_id:x.userId,username:x.name,is_subscriber:x.subscriber,last_activity_at:x.lastActive})),winners:[]});$('giveawayEntryStatus').textContent='Entry keyword saved: '+word;}
+ catch(error){$('giveawayEntryStatus').textContent=error.message;}
 };
-$('giveawayActivityTimer').onchange=()=>{giveaway.activityTimer=Math.max(0,Math.min(1440,Number($('giveawayActivityTimer').value)||0));saveGiveaway();renderGiveaway();};
-$('giveawayClaimTimer').onchange=()=>{giveaway.claimTimer=Number($('giveawayClaimTimer').value)||15;saveGiveaway();};
-$('giveawaySubLuckMultiplier').onchange=()=>{giveaway.subLuckMultiplier=Number($('giveawaySubLuckMultiplier').value)||1;saveGiveaway();renderGiveaway();};
-$('drawGiveaway').onclick=()=>{
- if(giveaway.open){$('giveawayEntryStatus').textContent='Pause entries before drawing a winner.';return;}
- if(!giveaway.entries.length)return;
- const weighted=[];giveaway.entries.forEach(entry=>{const tickets=entry.subscriber?Number(giveaway.subLuckMultiplier||1):1;for(let i=0;i<Math.max(1,Math.min(6,tickets));i++)weighted.push(entry.name);});
- const name=weighted[Math.floor(Math.random()*weighted.length)];
- giveaway.winner=name;giveaway.winners.unshift({name,date:new Date().toLocaleString()});
- $('giveawayEntryStatus').textContent='Winner: @'+name+' · claim window: '+giveaway.claimTimer+' seconds.';
- saveGiveaway();renderGiveaway();
-};
-$('refreshGiveaway').onclick=()=>{renderGiveaway();$('giveawayEntryStatus').textContent='Giveaway display refreshed.';};
-$('clearGiveawayEntries').onclick=()=>{if(!confirm('Clear all current giveaway entries?'))return;giveaway.entries=[];saveGiveaway();renderGiveaway();};
-$('clearGiveawayWinners').onclick=()=>{if(!confirm('Clear the winner history?'))return;giveaway.winners=[];giveaway.winner='';saveGiveaway();renderGiveaway();};
-/* Chat bridge: viewers enter by typing the saved keyword itself (no ! prefix or command). */
-window.danielGiveawayChatMessage=(username,message,isSubscriber=false)=>{
- const name=String(username||'').trim().replace(/^@/,'');
- const text=String(message||'').trim();
- if(!name)return {ok:false,message:'Missing Kick username.'};
- const now=Date.now();
- const existing=giveaway.entries.find(e=>e.name.toLowerCase()===name.toLowerCase());
- if(existing)existing.lastActive=now;
- if(giveaway.activityTimer>0)giveaway.entries=giveaway.entries.filter(e=>now-Number(e.lastActive||0)<=giveaway.activityTimer*60000);
- const keyword=String(giveaway.keyword||'').trim();
- let result={ok:false,message:'Chat activity recorded.'};
- if(giveaway.open&&keyword&&text.toLowerCase()===keyword.toLowerCase()){
-  if(giveaway.entries.some(e=>e.name.toLowerCase()===name.toLowerCase())){
-   result={ok:false,message:'Already entered.'};
+$('giveawayToggle').onclick=async()=>{
+ try{
+  if(giveaway.status!=='active'){
+   const keyword=$('giveawayKeyword').value.trim().replace(/^!/,'');
+   if(!keyword){$('giveawayEntryStatus').textContent='Enter a keyword first.';return;}
+   $('giveawayToggle').disabled=true;
+   $('giveawayEntryStatus').textContent='Connecting Kick chat…';
+   await giveawayRequest('giveaway-subscribe');
+   const result=await giveawayRequest('giveaway-settings',{start:true,keyword,inactivity_minutes:Math.max(0,Math.min(1440,Number($('giveawayActivityTimer').value)||0)),subscriber_multiplier:Number($('giveawaySubLuckMultiplier').value)||1,claim_seconds:Number($('giveawayClaimTimer').value)||20});
+   await loadSharedGiveawayState();
+   $('giveawayEntryStatus').textContent=result.chatError?'Giveaway started, but the Kick announcement failed: '+result.chatError:'Giveaway is live. Chat entries are connected.';
   }else{
-   giveaway.entries.push({name,subscriber:!!isSubscriber,lastActive:now});
-   result={ok:true,message:'Entry accepted.'};
+   const next=!giveaway.entriesOpen;
+   const result=await giveawayRequest('giveaway-settings',{entries_open:next});
+   await loadSharedGiveawayState();
+   $('giveawayEntryStatus').textContent=result.chatError?'Saved, but the Kick announcement failed: '+result.chatError:(next?'Entries are open again.':'Entries are paused.');
   }
- }
- saveGiveaway();renderGiveaway();
- if(result.ok)$('giveawayEntryStatus').textContent=giveawayMessage(giveaway.messages.entry,{user:name,keyword:giveaway.keyword});
- return result;
+ }catch(error){$('giveawayEntryStatus').textContent=error.message;}
+ finally{$('giveawayToggle').disabled=false;}
 };
+$('giveawayActivityTimer').onchange=async()=>{try{await giveawayRequest('giveaway-settings',{inactivity_minutes:Math.max(0,Math.min(1440,Number($('giveawayActivityTimer').value)||0))});await loadSharedGiveawayState();}catch(error){$('giveawayEntryStatus').textContent=error.message;}};
+$('giveawayClaimTimer').onchange=async()=>{try{await giveawayRequest('giveaway-settings',{claim_seconds:Number($('giveawayClaimTimer').value)||20});await loadSharedGiveawayState();}catch(error){$('giveawayEntryStatus').textContent=error.message;}};
+$('giveawaySubLuckMultiplier').onchange=async()=>{try{await giveawayRequest('giveaway-settings',{subscriber_multiplier:Number($('giveawaySubLuckMultiplier').value)||1});await loadSharedGiveawayState();}catch(error){$('giveawayEntryStatus').textContent=error.message;}};
+$('drawGiveaway').onclick=async()=>{
+ const button=$('drawGiveaway'),rollNames=giveaway.entries.map(x=>x.name);
+ if(giveaway.entriesOpen){$('giveawayEntryStatus').textContent='Pause entries before drawing a winner.';return;}
+ if(!rollNames.length)return;
+ button.disabled=true;
+ $('giveawayEntryStatus').textContent='Drawing a winner…';
+ try{
+  const started=Date.now();let n=0;
+  while(Date.now()-started<2600){$('giveawayStatus').textContent='DRAWING…';$('giveawayCount').textContent='@'+rollNames[n%rollNames.length];n++;await new Promise(resolve=>setTimeout(resolve,130));}
+  const result=await giveawayRequest('giveaway-draw');
+  await loadSharedGiveawayState();
+  $('giveawayEntryStatus').textContent=result.chatError?'Winner selected, but the Kick announcement failed: '+result.chatError:'Winner selected! They must type anything in chat before the claim timer ends.';
+ }catch(error){$('giveawayEntryStatus').textContent=error.message;await loadSharedGiveawayState();}
+ finally{button.disabled=false;renderGiveaway();}
+};
+$('refreshGiveaway').onclick=loadSharedGiveawayState;
+$('clearGiveawayEntries').onclick=async()=>{if(!confirm('Clear all current giveaway entries?'))return;try{await giveawayRequest('giveaway-clear-entries');await loadSharedGiveawayState();$('giveawayEntryStatus').textContent='Giveaway entries cleared.';}catch(error){$('giveawayEntryStatus').textContent=error.message;}};
+$('clearGiveawayWinners').onclick=async()=>{if(!confirm('Clear the winner history?'))return;try{await giveawayRequest('giveaway-clear-winners');await loadSharedGiveawayState();$('giveawayEntryStatus').textContent='Winner history cleared.';}catch(error){$('giveawayEntryStatus').textContent=error.message;}};
 renderGiveaway();
 
 /* Separate Cozies queue and pending-request edit support (local preview only). */
@@ -2274,7 +2312,8 @@ showPage(savedTab);
 // Load Daniel's shared state from his own database, then keep other signed-in devices in sync.
 loadObsSnapshot();
 loadSharedCoziesState();
-setInterval(()=>{if(document.visibilityState==='visible'){loadObsSnapshot();loadSharedCoziesState();}},5000);
+loadSharedGiveawayState();
+setInterval(()=>{if(document.visibilityState==='visible'){loadObsSnapshot();loadSharedCoziesState();loadSharedGiveawayState();}},5000);
 // Restore Kick only after all shared state and API constants are initialized.
 restoreKickSession();
 window.addEventListener('hashchange',()=>{
