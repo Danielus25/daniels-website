@@ -17,11 +17,13 @@ function renderTournament(d){
     const p=players[Number(m[1])-1];
     return p?'@'+(typeof p==='string'?p:p.name||'Player')+(p&&p.game?' · '+p.game:''):'Player '+m[1];
    };
-   const playerDetails=name=>{
+   const playerDetails=(name,key)=>{
     const m=String(name||'').match(/^Player (\\d+)$/),p=m?players[Number(m[1])-1]:players.find(x=>String(x?.name||x).toLowerCase()===String(name||'').toLowerCase());
-    return p&&typeof p==='object'?[(p.slotType||'').toUpperCase(),Number(p.buyIn)>0?'Buy-in '+money(p.buyIn):''].filter(Boolean).join(' · '):'';
+    if(!p||typeof p!=='object')return '';
+    const buy=Number(p.buyIn||0),raw=match.payouts?.[key]??match.payouts?.[key==='a'?'0':'1'],hasPayout=raw!==undefined&&String(raw).trim()!=='',paid=hasPayout?Number(raw):null;
+    return [(p.slotType||'').toUpperCase(),buy>0?'BUY-IN '+money(buy):'BUY-IN —',hasPayout?'PAYOUT '+money(paid):'PAYOUT WAITING',hasPayout&&buy>0?'X '+(paid/buy).toFixed(2)+'x':''].filter(Boolean).join(' · ');
    };
-   out+='<div class="round"><h3>ROUND '+(ri+1)+' · MATCH '+(mi+1)+'</h3><div class="match"><strong>'+esc(resolve(match.a))+'</strong><br><span class="muted">'+esc(playerDetails(match.a))+'</span><br><b>VS</b><br><strong>'+esc(resolve(match.b))+'</strong><br><span class="muted">'+esc(playerDetails(match.b))+'</span>'+(match.winner?'<br><span class="winner">WINNER: '+esc(resolve(match.winner))+'</span>':'')+'</div></div>';
+   out+='<div class="current-match"><h3>ROUND '+(ri+1)+' · MATCH '+(mi+1)+'</h3><div class="current-player"><strong>'+esc(resolve(match.a))+'</strong><small>'+esc(playerDetails(match.a,'a'))+'</small></div><div class="current-versus">VS</div><div class="current-player"><strong>'+esc(resolve(match.b))+'</strong><small>'+esc(playerDetails(match.b,'b'))+'</small></div>'+(match.winner?'<div class="current-match-winner">🏆 WINNER: '+esc(resolve(match.winner))+'</div>':'')+'</div>';
   }else out+='<p class="empty">Waiting for the current match to be set.</p>';
  }else{
   out+='<p class="empty">No current match is active. Start the next match from Daniel’s Tournament page.</p>';
