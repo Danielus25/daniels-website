@@ -818,10 +818,9 @@ function renderKickSignIn(user){
   if(kickSignInButton){
     kickSignInButton.disabled=false;
     if(user){
-      const username=String(user.name||'Kick user');
-      kickSignInButton.textContent='SIGNED IN · '+username+' (ID '+String(user.user_id||'')+')';
-      kickSignInButton.setAttribute('aria-label','Sign out of Kick account '+username);
-      kickSignInButton.title='Signed in to Kick as '+username+'. Click to sign out.';
+      kickSignInButton.textContent='ORGANIZER SIGNED IN';
+      kickSignInButton.setAttribute('aria-label','Sign out of Kick account');
+      kickSignInButton.title='Organizer account connected. Click to sign out.';
     }else{
       kickSignInButton.textContent='SIGN IN WITH KICK';
       kickSignInButton.setAttribute('aria-label','Sign in with Kick');
@@ -832,7 +831,7 @@ function renderKickSignIn(user){
   else if(kickHeartbeatTimer){clearInterval(kickHeartbeatTimer);kickHeartbeatTimer=null;}
   const status=$('dashboardKickStatus');
   if(status) status.textContent=user
-    ? 'Signed in as '+String(user.name||'Kick user')+'. Organizer accounts can view the shared sign-in list below.'
+    ? 'Kick organizer account connected. Authorized organizers can view the shared sign-in list below.'
     : 'Sign in with an organizer account to view the shared sign-in list.';
   if(user && window.kickDashboardAuthorized){if(typeof publishTournamentConfig==='function') publishTournamentConfig();if(typeof syncTournamentSlotEntries==='function') syncTournamentSlotEntries();}if(user && window.kickDashboardAuthorized && typeof publishObsSnapshot==='function')setTimeout(publishObsSnapshot,900);
   if(!user){
@@ -2376,9 +2375,9 @@ window.addEventListener('hashchange',()=>{
     window.danielKickSession=session||'';
     window.danielKickUser=user;
     button.disabled=false;
-    button.textContent=user?'SIGNED IN · '+String(user.name||'Kick user'):'SIGN IN WITH KICK';
-    button.setAttribute('aria-label',user?'Sign out of Kick account '+String(user.name||'Kick user'):'Sign in with Kick');
-    button.title=user?'Signed in to Kick as '+String(user.name||'Kick user')+'. Click to sign out.':'Sign in with Kick';
+    button.textContent=user?'ORGANIZER SIGNED IN':'SIGN IN WITH KICK';
+    button.setAttribute('aria-label',user?'Sign out of Kick account':'Sign in with Kick');
+    button.title=user?'Organizer account connected. Click to sign out.':'Sign in with Kick';
     // Predictions may have loaded before this async session check completed.
     if(typeof window.loadTournamentPredictions==='function') window.loadTournamentPredictions();
   }
