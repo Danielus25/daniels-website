@@ -316,11 +316,14 @@ body:has(#randomizer.active){
   <nav class="tabs" role="tablist" aria-label="Website sections">
     <button type="button" class="tab" role="tab" aria-selected="true" data-tab="home" onclick="showPage('home')">HOME</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="promo" onclick="showPage('promo')">PROMO</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="cozies" onclick="showPage('cozies')">COZIES</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="bonus" onclick="showPage('bonus')">BONUS HUNT</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="giveaways" onclick="showPage('giveaways')">KEYWORD GIVEAWAY</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="randomizer" onclick="showPage('randomizer')">WHEEL OF NAMES</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="balance" onclick="showPage('balance')">GUESS THE BALANCE</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="tournaments" onclick="showPage('tournaments')">TOURNAMENT</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="predictions" onclick="showPage('predictions')">BRACKET GUESSES</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="cozies" onclick="showPage('cozies')">COZIES</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="obs" onclick="showPage('obs')">OBS TOOLS</button>
     <button type="button" class="tab" role="tab" aria-selected="false" data-tab="dashboard" onclick="showPage('dashboard')" hidden>DASHBOARD</button>
   </nav>
 </header>
@@ -465,14 +468,14 @@ body:has(#randomizer.active){
         <label class="tool-field limit-field">Max pending calls per viewer:<select id="bonusCallLimit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
         <button class="tool-btn" id="saveBonusCallLimit">SAVE LIMIT</button>
       </div>
-      <p class="tool-status" id="adminMessage">Organizer controls: sign in with Daniel or Jessica’s Kick account to update the shared Bonus Hunt queue.</p>
+      <p class="tool-status" id="adminMessage">Organizer controls: sign in with an authorized organizer Kick account to update the shared Bonus Hunt queue.</p>
     </section>
     <section class="panel bonus-panel"><h2>⭐ TOP &amp; LOWEST SLOTS</h2><div class="bonus-stats two">
       <div class="feature"><b>🏆 TOP-PAYING SLOT</b><strong id="topSlotName">Waiting for payouts</strong><p class="muted" id="topSlotDetails">Game, viewer, spin cost, payout and multiplier will show here.</p></div>
       <div class="feature"><b>📉 LOWEST-PAYING SLOT</b><strong id="lowestSlotName">Waiting for payouts</strong><p class="muted" id="lowestSlotDetails">Game, viewer, spin cost, payout and multiplier will show here.</p></div>
     </div></section>
     <section class="panel bonus-panel"><h2>🎮 Bonus Hunt Slot Queue</h2><div class="tool-actions"><button class="tool-btn danger" id="bonusQueueClear">CLEAR QUEUE</button><button class="tool-btn" id="bonusQueueRefresh">REFRESH QUEUE</button></div><p class="tool-status" id="bonusQueueActionMessage"></p><div id="bonusQueueList" class="tool-list"><p class="empty-state">The Bonus Hunt queue is empty.</p></div></section>
-    <section class="panel bonus-panel"><div class="bonus-head"><h2>📋 Bonus list</h2><div class="tool-actions"><button class="tool-btn" id="jessicaAboveGambas">DANIEL'S GAMES ABOVE GAMBAS</button><button class="tool-btn" id="gambasAboveSupers">GAMBAS ABOVE SUPERS</button><button class="tool-btn" id="supersLast">SUPERS LAST</button><button class="tool-btn danger" id="clearBonusList">CLEAR ALL</button></div></div><p class="muted">Each bonus stays connected to the viewer who called it.</p><div class="tool-grid bonus-entry-fields">
+    <section class="panel bonus-panel"><div class="bonus-head"><h2>📋 Bonus list</h2><div class="tool-actions"><button class="tool-btn" id="danielGamesAboveGambas">DANIEL'S GAMES ABOVE GAMBAS</button><button class="tool-btn" id="gambasAboveSupers">GAMBAS ABOVE SUPERS</button><button class="tool-btn" id="supersLast">SUPERS LAST</button><button class="tool-btn danger" id="clearBonusList">CLEAR ALL</button></div></div><p class="muted">Each bonus stays connected to the viewer who called it.</p><div class="tool-grid bonus-entry-fields">
       <label class="tool-field">Viewer<input id="bonusViewer" placeholder="Kick username"></label><label class="tool-field">Game<input id="bonusGame" placeholder="Game name"></label><label class="tool-field">Bonus type<select id="bonusType"><option>Regular</option><option>Gamba</option><option>Super</option><option>Epic</option></select></label><label class="tool-field">Spin cost ($)<input id="bonusSpinCost" type="number" min="0" step="0.01" placeholder="0.00"></label><label class="tool-field">Bonus amount ($)<input id="bonusValue" type="number" min="0" step="0.01" placeholder="0.00"></label><div class="tool-field tool-bottom"><button class="tool-btn primary" id="addBonus">ADD BONUS</button></div>
     </div><div id="bonusList" class="tool-list"><p class="empty-state">No bonuses added yet. Use ADD BONUS beside a queued game to fill in the caller and game.</p></div></section>
     <section class="panel bonus-panel"><div class="bonus-head"><h2>🏆 ENDING PAYOUT</h2><button class="tool-btn danger" id="clearEndingPayouts">CLEAR ALL</button></div><div id="payoutRankList" class="tool-list"><p class="empty-state">Payout standings will appear here after you save the first bonus payout.</p></div><p class="tool-status" id="endingPayoutMessage"></p></section>
@@ -1419,7 +1422,7 @@ $('toggleTourneyEntries').onclick=async()=>{
   const previousState=!!tourneyState.open;
   const nextState=!previousState;
   if(!window.kickDashboardAuthorized||!kickSession){
-    $('organizerStatus').textContent='Sign in with Daniel or Jessica’s authorized Kick account to change Tournament entries.';
+    $('organizerStatus').textContent='Sign in with an authorized organizer Kick account to change Tournament entries.';
     return;
   }
   tourneyState.open=nextState;
@@ -1610,7 +1613,7 @@ async function loadSharedBonusState(){
  }
 }
 async function saveSharedBonusSettings(patch){
- if(!kickSession||!window.kickDashboardAuthorized)throw new Error('Sign in with Daniel or Jessica’s organizer account to change Bonus Hunt settings.');
+ if(!kickSession||!window.kickDashboardAuthorized)throw new Error('Sign in with an authorized organizer Kick account to change Bonus Hunt settings.');
  const response=await fetch(BONUS_HUNT_API_URL+'/settings',{
   method:'POST',
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+kickSession},
@@ -1704,7 +1707,7 @@ $('clearBonusList').onclick=()=>{if(!confirm('Clear all bonuses from this hunt?'
 $('clearEndingPayouts').onclick=()=>{if(!confirm('Clear saved payout results?'))return;bonusState.entries.forEach(b=>{b.opened=false;b.payout=0;});saveBonusState();renderBonusHunt();};
 $('clearAllPastHunts').onclick=()=>{if(!confirm('Delete all past hunt records?'))return;bonusState.past=[];saveBonusState();renderBonusHunt();};
 function sortBonusTypes(mode){const order=mode==='daniel'?['Regular','Super','Epic','Gamba']:mode==='gamba'?['Gamba','Regular','Super','Epic']:['Regular','Gamba','Epic','Super'];bonusState.entries.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));saveBonusState();renderBonusHunt();}
-$('jessicaAboveGambas').onclick=()=>sortBonusTypes('daniel');
+$('danielGamesAboveGambas').onclick=()=>sortBonusTypes('daniel');
 $('gambasAboveSupers').onclick=()=>sortBonusTypes('gamba');
 $('supersLast').onclick=()=>sortBonusTypes('supers');
 renderBonusHunt();
@@ -2310,7 +2313,7 @@ document.addEventListener('click',function(event){
         return;
       }
       if(typeof kickSession==='undefined'||!kickSession||!window.kickDashboardAuthorized){
-        if(status)status.textContent='Sign in with Daniel or Jessica’s authorized Kick account to remove Tournament players.';
+        if(status)status.textContent='Sign in with an authorized organizer Kick account to remove Tournament players.';
         return;
       }
       const clearResponse=await fetch('https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/bonus-hunt/tournament-slots/clear',{
