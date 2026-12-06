@@ -1448,8 +1448,8 @@ $('startNextMatch').onclick=async()=>{
 };
 $('printBracket').onclick=()=>window.print();
 $('saveBracket').onclick=()=>{tourneyState.savedPlayers=JSON.parse(JSON.stringify(tourneyState.players));saveTourneyState();$('organizerStatus').textContent='Tournament bracket saved in this browser.';};
-$('removeBracketPlayers').onclick=()=>{if(!confirm('Remove all current bracket players?'))return;tourneyState.players=[];tourneyState.rounds=[];tourneyState.results=[];saveTourneyState();renderTourney();};
-$('removeBracketPlayersSecondary').onclick=()=>$('removeBracketPlayers').click();
+$('removeAllPlayers').onclick=()=>{if(!confirm('Remove all players from the Players list? The current bracket will stay unchanged.'))return;tourneyState.players=[];saveTourneyState(false);renderTourney();$('queueImportStatus').textContent='Players list cleared. The current bracket was not changed.';};
+$('removeBracketPlayersSecondary').onclick=()=>{if(!confirm('Remove all players from the tournament bracket? The Players list will stay unchanged.'))return;tourneyState.bracketPlayers=[];tourneyState.rounds=[];tourneyState.results=[];tourneyState.activeMatch=null;saveTourneyState();renderTourney();$('queueImportStatus').textContent='Bracket players cleared. The Players list was not changed.';};
 $('clearWinners').onclick=()=>{if(!confirm('Clear all saved tournament winners and payouts? Player names and bracket positions will stay in place.'))return;tourneyState.results=[];tourneyState.activeMatch=null;tourneyState.rounds=tourneyState.rounds.map(r=>r.map(m=>({...m,winner:'',payouts:{}})));saveTourneyState();renderTourney();};
 $('newTournament').onclick=()=>$('clearTourney').click();
 $('clearTourney').onclick=async()=>{
