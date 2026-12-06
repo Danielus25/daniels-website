@@ -734,6 +734,8 @@ const tourneyStoreKey='danielus25_tournament_preview_v2';
 let tourneyState={name:'',limit:8,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],savedPlayers:[],rounds:[],results:[],activeMatch:null,slotBuyIns:[]};
 // Initialized before Tournament rendering; synchronized from the shared API once loaded.
 let sharedQueueEnabled=false;
+// Restoring the saved list must not initialize or rebuild tournament rounds.
+let restoringSavedPlayersOnly=false;
 try{
   const saved=JSON.parse(localStorage.getItem(tourneyStoreKey)||'null');
   if(saved&&Array.isArray(saved.players)&&Array.isArray(saved.rounds))tourneyState={...tourneyState,...saved};
@@ -765,8 +767,10 @@ document.addEventListener('click',async function(event){
     if(button.id==='restorePlayers'){
       if(!tourneyState.savedPlayers.length){if(status)status.textContent='No saved player list is available yet.';return;}
       tourneyState.players=JSON.parse(JSON.stringify(tourneyState.savedPlayers));
-      saveTourneyState();renderTourney();
-      if(status)status.textContent='Your saved tournament bracket has been restored.';
+      saveTourneyState(false);
+      restoringSavedPlayersOnly=true;
+      try{renderTourney();}finally{restoringSavedPlayersOnly=false;}
+      if(status)status.textContent='Saved names and games restored to the Players list only. The tournament bracket was not changed.';
     }else if(button.id==='removeSavedPlayers'){
       if(!confirm('Remove the saved player list?'))return;
       tourneyState.savedPlayers=[];saveTourneyState();
@@ -1001,7 +1005,7 @@ function syncTournamentBracketSize(resetProgress=false){
   return false;
 }
 function renderTourney(){
-  syncTournamentBracketSize(false);
+  if(!restoringSavedPlayersOnly)syncTournamentBracketSize(false);
   $('tourneyName').value=tourneyState.name||'';
   $('tourneyLimit').value=String(tourneyState.limit);
   $('entriesPerPerson').value=String(tourneyState.entriesPerPerson||1)+' '+((tourneyState.entriesPerPerson||1)===1?'Entry':'Entries');
@@ -1373,11 +1377,14 @@ $('addAllQueue').onclick=async()=>{
   }
   $('queueImportStatus').textContent=added+' Tournament player(s) added from pending REG/SUPER requests.'+(skipped?' '+skipped+' request(s) skipped because of bracket capacity, duplicate games, entry limits, or invalid details.':'');
 };
-$('restorePlayers').onclick=async()=>{
+$('restorePlayers').onclick=()=>{
   if(!tourneyState.savedPlayers.length){$('queueImportStatus').textContent='No saved player list is available yet.';return;}
+  // Restore names and games to the Players list only; preserve bracket rounds and match progress.
   tourneyState.players=JSON.parse(JSON.stringify(tourneyState.savedPlayers));
-  if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
-  saveTourneyState();renderTourney();if(!tourneyState.open)await publishTournamentConfig();$('queueImportStatus').textContent=tourneyState.open?'Your saved tournament bracket has been restored.':'Your saved bracket is full, so Tournament entries have automatically CLOSED.';
+  saveTourneyState(false);
+  restoringSavedPlayersOnly=true;
+  try{renderTourney();}finally{restoringSavedPlayersOnly=false;}
+  $('queueImportStatus').textContent='Saved names and games restored to the Players list only. The tournament bracket was not changed.';
 };
 $('removeSavedPlayers').onclick=()=>{
   if(!confirm('Remove the saved player list?'))return;tourneyState.savedPlayers=[];saveTourneyState();$('queueImportStatus').textContent='Saved players removed.';
