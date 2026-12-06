@@ -6,10 +6,26 @@ function tiles(items,empty){return items.length?'<div class="list">'+items.join(
 function tile(title,detail){return '<div class="tile"><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'}
 function playerLabel(slot,players){const m=String(slot||'').match(/^Player (\d+)$/);if(!m)return String(slot||'TBD');const p=players[Number(m[1])-1];return p?'@'+(typeof p==='string'?p:p.name||'Player')+(p&&p.game?' · '+p.game:''):'Player '+m[1]+' · Waiting'}
 function renderTournament(d){
- const players=d.players||[],rounds=d.rounds||[];
- let out=stats([['ENTRIES',players.length+' / '+(d.limit||8)],['STATUS',d.open?'ENTRIES OPEN':'ENTRIES CLOSED'],['MATCHES',rounds.reduce((n,r)=>n+(r||[]).length,0)]]);
- if(players.length)out+=tiles(players.map((p,i)=>tile('PLAYER '+(i+1)+' · @'+(typeof p==='string'?p:p.name||'Player'),[(p&&p.game)||'',(p&&p.slotType)||'',p&&Number(p.buyIn)>0?'Buy-in '+money(p.buyIn):''].filter(Boolean).join(' · '))),'No players entered yet.');
- if(rounds.length)out+='<div class="rounds">'+rounds.map((r,i)=>'<div class="round"><h3>ROUND '+(i+1)+'</h3>'+((r||[]).map((m,j)=>'<div class="match"><b>MATCH '+(j+1)+'</b><br>'+esc(playerLabel(m.a,players))+'<br>vs<br>'+esc(playerLabel(m.b,players))+(m.winner?'<br><span class="winner">WINNER: '+esc(playerLabel(m.winner,players))+'</span>':'')+'</div>').join(''))+'</div>').join('')+'</div>';
+ const players=d.players||[],rounds=d.rounds||[],active=d.activeMatch;
+ let out=stats([['ENTRIES',players.length+' / '+(d.limit||8)],['STATUS',d.open?'ENTRIES OPEN':'ENTRIES CLOSED']]);
+ if(active&&Number.isInteger(Number(active.round))&&Number.isInteger(Number(active.match))){
+  const ri=Number(active.round),mi=Number(active.match),match=rounds[ri]?.[mi];
+  if(match){
+   const resolve=name=>{
+    const m=String(name||'').match(/^Player (\\d+)$/);
+    if(!m)return String(name||'TBD');
+    const p=players[Number(m[1])-1];
+    return p?'@'+(typeof p==='string'?p:p.name||'Player')+(p&&p.game?' · '+p.game:''):'Player '+m[1];
+   };
+   const playerDetails=name=>{
+    const m=String(name||'').match(/^Player (\\d+)$/),p=m?players[Number(m[1])-1]:players.find(x=>String(x?.name||x).toLowerCase()===String(name||'').toLowerCase());
+    return p&&typeof p==='object'?[(p.slotType||'').toUpperCase(),Number(p.buyIn)>0?'Buy-in '+money(p.buyIn):''].filter(Boolean).join(' · '):'';
+   };
+   out+='<div class="round"><h3>ROUND '+(ri+1)+' · MATCH '+(mi+1)+'</h3><div class="match"><strong>'+esc(resolve(match.a))+'</strong><br><span class="muted">'+esc(playerDetails(match.a))+'</span><br><b>VS</b><br><strong>'+esc(resolve(match.b))+'</strong><br><span class="muted">'+esc(playerDetails(match.b))+'</span>'+(match.winner?'<br><span class="winner">WINNER: '+esc(resolve(match.winner))+'</span>':'')+'</div></div>';
+  }else out+='<p class="empty">Waiting for the current match to be set.</p>';
+ }else{
+  out+='<p class="empty">No current match is active. Start the next match from Daniel’s Tournament page.</p>';
+ }
  root.innerHTML=out;
 }
 function renderBonus(d){
@@ -28,9 +44,13 @@ function renderCozies(d){
  root.innerHTML=out;
 }
 function renderWheel(d){
- const names=d.names||[],games=d.games||[];
- const wheel=(items,label)=>'<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel" style="background:'+wheelGradient(items)+'"></div></article>';
- root.innerHTML='<div class="obs-wheel-pair">'+wheel(names,'🎡 NAMES')+wheel(games,'🎰 GAMES')+'</div>';
+ const names=d.names||[],games=d.games||[],last=d.lastSpin||null;
+ const wheel=(items,label)=>'<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel" style="background:'+wheelGradient(items)+'"><span>'+items.length+' ENTRIES</span></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
+ let out='<div class="obs-wheel-pair">'+wheel(names,'🎡 NAMES')+wheel(games,'🎰 GAMES')+'</div>';
+ if(last&&(last.name||last.game)){
+  out+='<div class="obs-wheel-winner"><small>🎉 LAST SPIN · '+esc(last.kind||'RESULT')+'</small><strong>'+(last.name?esc(last.name):'')+(last.name&&last.game?' <span>·</span> ':'')+(last.game?esc(last.game):'')+'</strong><span>'+esc(last.at?new Date(last.at).toLocaleString():'')+'</span></div>';
+ }
+ root.innerHTML=out;
 }
 function wheelGradient(items){
  if(!items.length)return 'conic-gradient(#182b3f,#243e56,#182b3f)';
