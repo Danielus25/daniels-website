@@ -30,10 +30,17 @@ function renderTournament(d){
  }
  root.innerHTML=out;
 }
+function payoutHighlights(entries){
+ const paid=(entries||[]).filter(x=>x.opened&&Number(x.payout||0)>0).slice().sort((a,b)=>Number(b.payout||0)-Number(a.payout||0));
+ const details=x=>'@'+x.viewer+' · Spin '+money(x.spinCost)+' · Payout '+money(x.payout)+' · Multiplier '+(Number(x.spinCost)>0?(Number(x.payout||0)/Number(x.spinCost)).toFixed(2)+'x':'—');
+ return tiles(paid.length?[tile('🏆 TOP-PAYING SLOT · '+paid[0].game,details(paid[0])),tile('📉 LOWEST-PAYING SLOT · '+paid[paid.length-1].game,details(paid[paid.length-1]))]:[],'Top and lowest paying slots appear after payouts are saved.');
+}
 function renderBonus(d){
- const h=d.hunt,e=d.entries||[],paid=e.filter(x=>x.opened),total=paid.reduce((n,x)=>n+Number(x.payout||0),0);
- let out=stats([['HUNT',h?.name||'NO ACTIVE HUNT'],['START BALANCE',h?money(h.startingBalance):'—'],['BONUSES',e.length],['TOTAL PAYOUT',money(total)],['SLOT CALLS',d.queueOn?'ON':'OFF']]);
+ const h=d.hunt,e=d.entries||[],paid=e.filter(x=>x.opened),total=paid.reduce((n,x)=>n+Number(x.payout||0),0),balanceHunt=h||(d.past||[])[0]||null;
+ const start=balanceHunt?.startingBalance??balanceHunt?.starting_balance,end=balanceHunt?.finalBalance??balanceHunt?.final_balance;
+ let out=stats([['HUNT',h?.name||balanceHunt?.name||'NO ACTIVE HUNT'],['START BALANCE',start!==undefined&&start!==null?money(start):'—'],['ENDING BALANCE',end!==undefined&&end!==null?money(end):(h?'NOT ENDED':'—')],['BONUSES',e.length],['TOTAL PAYOUT',money(total)],['SLOT CALLS',d.queueOn?'ON':'OFF']]);
  if(h)out+='<div class="tile"><strong>'+esc(h.name||'Bonus Hunt')+'</strong><span>Started '+esc(new Date(h.startedAt).toLocaleString())+'</span></div>';
+ out+=payoutHighlights(e);
  out+=tiles(e.map((x,i)=>tile((i+1)+'. '+x.game,'@'+x.viewer+' · '+x.type+' · Spin '+money(x.spinCost)+' · '+(x.opened?'Payout '+money(x.payout):'WAITING FOR PAYOUT'))),'No bonuses added yet.');
  out+=tiles((d.queue||[]).map((x,i)=>tile('QUEUE #'+(i+1)+' · @'+x.viewer,x.game)),'Bonus Hunt queue is empty.');
  root.innerHTML=out;
@@ -41,6 +48,7 @@ function renderBonus(d){
 function renderCozies(d){
  const e=d.entries||[],paid=e.filter(x=>x.opened),total=paid.reduce((n,x)=>n+Number(x.payout||0),0);
  let out=stats([['START BALANCE',money(d.startingBalance)],['BONUSES',e.length],['TOTAL PAYOUT',money(total)],['SLOT CALLS',d.queueOn?'ON':'OFF']]);
+ out+=payoutHighlights(e);
  out+=tiles(e.map((x,i)=>tile((i+1)+'. '+x.game,'@'+x.viewer+' · '+x.type+' · Spin '+money(x.spinCost)+' · '+(x.opened?'Payout '+money(x.payout):'WAITING FOR PAYOUT'))),'No Cozies bonuses added yet.');
  out+=tiles((d.queue||[]).map((x,i)=>tile('QUEUE #'+(i+1)+' · @'+x.viewer,x.game)),'Cozies queue is empty.');
  root.innerHTML=out;
