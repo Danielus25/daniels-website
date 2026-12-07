@@ -750,6 +750,7 @@ const tourneyStoreKey='danielus25_tournament_preview_v2';
 let tourneyState={name:'',limit:8,entriesPerPerson:1,duplicateGames:false,callsOn:false,guessesOn:false,open:false,players:[],bracketPlayers:[],savedPlayers:[],rounds:[],results:[],activeMatch:null,slotBuyIns:[]};
 // Keep unsaved payout keystrokes alive when background shared-state refreshes rebuild the bracket DOM.
 const tournamentPayoutDrafts=new Map();
+function tournamentPayoutInputFocused(){return !!document.querySelector('.tournament-payout-input:focus');}
 // Initialized before Tournament rendering; synchronized from the shared API once loaded.
 let sharedQueueEnabled=false;
 // Restoring the saved list must not initialize or rebuild tournament rounds.
@@ -1215,7 +1216,7 @@ function renderTourney(){
 
             const payouts=match.payouts&&typeof match.payouts==='object'?match.payouts:(match.payouts={});
             const payoutLabel=document.createElement('label');payoutLabel.className='slot-field-label';payoutLabel.textContent='Game payout ($)';
-            const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';const payoutDraftKey=ri+':'+mi+':'+payoutKey;payoutInput.value=tournamentPayoutDrafts.has(payoutDraftKey)?tournamentPayoutDrafts.get(payoutDraftKey):(payouts[payoutKey]??'');payoutInput.addEventListener('input',()=>tournamentPayoutDrafts.set(payoutDraftKey,payoutInput.value));payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
+            const payoutInput=document.createElement('input');payoutInput.type='number';payoutInput.className='tournament-payout-input';payoutInput.min='0';payoutInput.step='0.01';payoutInput.placeholder='Enter payout';const payoutDraftKey=ri+':'+mi+':'+payoutKey;payoutInput.value=tournamentPayoutDrafts.has(payoutDraftKey)?tournamentPayoutDrafts.get(payoutDraftKey):(payouts[payoutKey]??'');payoutInput.addEventListener('input',()=>tournamentPayoutDrafts.set(payoutDraftKey,payoutInput.value));payoutInput.setAttribute('aria-label','Payout for '+tournamentPlayerLabel(player)+' — '+tournamentPlayerGame(player));
             payoutLabel.append(payoutInput);competitor.append(payoutLabel);
             const savePayout=document.createElement('button');savePayout.type='button';savePayout.className='tool-btn primary';savePayout.textContent='SAVE PAYOUT';
             savePayout.onclick=()=>saveTournamentMatchPayout(ri,mi,payoutKey,payoutInput);
@@ -1603,7 +1604,7 @@ async function syncTournamentSlotEntries(){
     const result=await response.json();
     if(!response.ok) throw new Error(result.error||'Could not check Tournament slot entries.');
     if(result.status && result.status.entries_open===false && tourneyState.open){
-      tourneyState.open=false;saveTourneyState(false);renderTourney();
+      tourneyState.open=false;saveTourneyState(false);if(!tournamentPayoutInputFocused())renderTourney();
       $('queueImportStatus').textContent='Tournament bracket is full or entries were closed. Tournament calls are now OFF.';
       return;
     }
@@ -1632,7 +1633,7 @@ async function syncTournamentSlotEntries(){
       added++;
     }
     if(added){
-      saveTourneyState();renderTourney();
+      saveTourneyState();if(!tournamentPayoutInputFocused())renderTourney();
       $('queueImportStatus').textContent=added+' new REG/SUPER request(s) waiting for approval.';
     }
     if(added)$('queueImportStatus').textContent=added+' Tournament player(s) synced from saved !slot entries.';
@@ -2257,7 +2258,8 @@ function publishObsSnapshot(){
  },350);
 }
 async function loadObsSnapshot(){
- if(obsSnapshotPollBusy||obsLocalDirty)return;
+ // Do not apply shared snapshots while an organizer is entering a payout; applying one rebuilds the bracket and can steal the active field.
+ if(tournamentPayoutInputFocused()||obsSnapshotPollBusy||obsLocalDirty)return;
  obsSnapshotPollBusy=true;
  try{
   const response=await fetch(BONUS_HUNT_API_URL+'/obs-snapshot?ts='+Date.now(),{cache:'no-store'});
