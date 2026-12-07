@@ -2543,12 +2543,14 @@ document.addEventListener('click',function(event){
 document.addEventListener('click',function(event){
   const button=event.target&&event.target.closest?event.target.closest('#playerList button'):null;
   if(!button||button.textContent.trim().toUpperCase()!=='ADD')return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
   const row=button.closest('.tournament-player-slot');
   const rows=Array.from(document.querySelectorAll('#playerList .tournament-player-slot'));
   const index=rows.indexOf(row);
+  // Pending REG/SUPER rows have their own add handler above. Do not intercept
+  // those clicks; this delegated handler is only for the manual Players list.
   if(index<0||index>=tourneyState.players.length)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
   const selected=tourneyState.players[index];
   if(!selected)return;
   const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
