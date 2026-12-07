@@ -308,6 +308,14 @@ body:has(#randomizer.active){
 }
 
  .obs-feature{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.035);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:7px;transition:transform .18s,border-color .18s,background .18s}.obs-feature:hover,.obs-feature:focus-visible{transform:translateY(-2px);border-color:var(--accent);background:rgba(255,255,255,.07);outline:none}.obs-feature .visit{font-weight:800;font-size:.78rem;letter-spacing:.06em;color:var(--accent)}
+
+/* Non-organizers can view Bonus Hunt and Cozies results, but cannot access manager controls. */
+body:not(.organizer-authorized) #bonus input,
+body:not(.organizer-authorized) #bonus select,
+body:not(.organizer-authorized) #bonus button,
+body:not(.organizer-authorized) #cozies input,
+body:not(.organizer-authorized) #cozies select,
+body:not(.organizer-authorized) #cozies button{display:none!important}
 </style>
 </head>
 <body>
@@ -813,9 +821,20 @@ const kickSignInButton=$('kickSignInButton');
 let kickSession='';
 let currentKickUser=null;
 let kickHeartbeatTimer=null;
+document.addEventListener('click',function(event){
+  if(window.kickDashboardAuthorized===true)return;
+  const control=event.target&&event.target.closest&&event.target.closest('#bonus button, #cozies button');
+  if(control){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+document.addEventListener('change',function(event){
+  if(window.kickDashboardAuthorized===true)return;
+  const control=event.target&&event.target.closest&&event.target.closest('#bonus input, #bonus select, #cozies input, #cozies select');
+  if(control){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 function renderKickSignIn(user){
   currentKickUser=user||null;
-  window.kickDashboardAuthorized=!!(user && ['jessicaedgar1997','danielus25'].includes(String(user.name||'').trim().replace(/^@/,'').toLowerCase()));
+  window.kickDashboardAuthorized=!!(user && ['jessicaedgar1997','danielus25'].includes(String(user.name||user.username||'').trim().replace(/^@/,'').toLowerCase()));
+  document.body.classList.toggle('organizer-authorized',window.kickDashboardAuthorized);
   const dashboardTab=document.querySelector('[data-tab="dashboard"]');
   if(dashboardTab) dashboardTab.hidden=!window.kickDashboardAuthorized;
   if(!window.kickDashboardAuthorized && document.getElementById('dashboard')?.classList.contains('active')) showPage('home');
