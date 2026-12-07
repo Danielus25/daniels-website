@@ -1025,8 +1025,9 @@ function renderTourney(){
   $('toggleTourneyEntries').textContent='TOURNAMENT ENTRIES: '+(tourneyState.open?'ON':'OFF');
   $('toggleTourneyEntries').setAttribute('aria-pressed',String(!!tourneyState.open));
   $('entryStatus').textContent=tourneyState.open?'OPEN':'CLOSED';
-  $('playerCount').textContent=tourneyState.players.length+' / '+tourneyState.limit+' players';
-  $('openSpots').textContent=Math.max(0,tourneyState.limit-tourneyState.players.length)+' open spots';
+  const bracketCount=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers.length:0;
+  $('playerCount').textContent=bracketCount+' / '+tourneyState.limit+' players';
+  $('openSpots').textContent=Math.max(0,tourneyState.limit-bracketCount)+' open spots';
   $('bracketSummary').textContent=(tourneyState.name||'Tournament');
   // Keep existing bracket players visible, then list pending !slot requests with ADD controls.
   const playerList=$('playerList');playerList.innerHTML='';
@@ -1088,19 +1089,21 @@ function renderTourney(){
       const slotType=String(entry.slotType||entry.slot_type||'').trim().toUpperCase();
       entry.buyIn=Math.max(0,Number(buyInput.value||0));
       const buyIn=entry.buyIn;
+      const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
       if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding this player.';return;}
       if(!name||!game||!['REG','SUPER'].includes(slotType)){$('queueImportStatus').textContent='This request needs a username, game, and REG or SUPER type.';return;}
-      if(tourneyState.players.length>=Number(tourneyState.limit)){$('queueImportStatus').textContent='The bracket is full.';return;}
+      if(bracketPlayers.length>=Number(tourneyState.limit)){$('queueImportStatus').textContent='The bracket is full.';return;}
+      const allPlayers=[...bracketPlayers,...(Array.isArray(tourneyState.players)?tourneyState.players:[])];
       const cap=Number(tourneyState.entriesPerPerson||1);
-      if(tourneyState.players.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length>=cap){$('queueImportStatus').textContent=name+' has reached the entries-per-person limit.';return;}
-      if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){$('queueImportStatus').textContent='That game is already in use.';return;}
+      if(allPlayers.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length>=cap){$('queueImportStatus').textContent=name+' has reached the entries-per-person limit.';return;}
+      if(!tourneyState.duplicateGames&&allPlayers.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){$('queueImportStatus').textContent='That game is already in use.';return;}
       const player={name,game,buyIn,slotType,entryId:entry.id};
-      tourneyState.players.push(player);
-      tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
-      tourneyState.rounds=[buildTournamentFirstRound()];
-      tourneyState.results=[];
-      tourneyState.activeMatch=null;
+      bracketPlayers.push(player);
+      tourneyState.bracketPlayers=bracketPlayers;
       tourneyState.pendingSlotEntries=(Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[]).filter(x=>String(x.id)!==String(entry.id));
+      tourneyState.rounds=[buildTournamentFirstRound()];
+      tourneyState.results=[];tourneyState.activeMatch=null;
+      if(bracketPlayers.length>=Number(tourneyState.limit))tourneyState.open=false;
       saveTourneyState(false);
       renderTourney();
       if(typeof publishTournamentConfig==='function')publishTournamentConfig();
@@ -1353,17 +1356,24 @@ function addTournamentPlayer(name,game,buyIn){
   name=String(name||'').trim().replace(/^@/,'');game=String(game||'').trim();buyIn=Number(buyIn||0);
   if(!name||!game){alert('Enter a Kick username and game.');return false;}
   if(!tourneyState.open){alert('Open entries before adding players.');return false;}
-  const max=tourneyState.limit;
-  if(tourneyState.players.length>=max){alert('The bracket is full.');return false;}
+  const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
+  const max=Number(tourneyState.limit)||8;
+  if(bracketPlayers.length>=max){alert('The bracket is full.');return false;}
+  const allPlayers=[...bracketPlayers,...(Array.isArray(tourneyState.players)?tourneyState.players:[])];
   const cap=Number(tourneyState.entriesPerPerson||1);
-  const count=tourneyState.players.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length;
+  const count=allPlayers.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length;
   if(count>=cap){alert(name+' has reached the entries-per-person limit.');return false;}
-  if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>(p.game||'').trim().toLowerCase()===game.toLowerCase())){alert('That game is already in use.');return false;}
-  tourneyState.players.push({name,game,buyIn:Number(tourneyState.slotBuyIns?.[tourneyState.players.length]??buyIn)||0});
-  tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
-  tourneyState.rounds=[buildTournamentFirstRound()];tourneyState.results=[];
-  if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
-  saveTourneyState();renderTourney();if(!tourneyState.open)publishTournamentConfig();return true;
+  if(!tourneyState.duplicateGames&&allPlayers.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){alert('That game is already in use.');return false;}
+  const player={name,game,buyIn:Number(tourneyState.slotBuyIns?.[bracketPlayers.length]??buyIn)||0,slotType:'MANUAL'};
+  bracketPlayers.push(player);
+  tourneyState.bracketPlayers=bracketPlayers;
+  tourneyState.rounds=[buildTournamentFirstRound()];
+  tourneyState.results=[];
+  tourneyState.activeMatch=null;
+  if(bracketPlayers.length>=max)tourneyState.open=false;
+  saveTourneyState();renderTourney();
+  if(!tourneyState.open)publishTournamentConfig();
+  return true;
 }
 $('saveTourney').onclick=()=>{
   const limit=Number($('tourneyLimit').value);
@@ -1413,6 +1423,7 @@ $('addAllQueue').onclick=async()=>{
   const pending=Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries.slice():[];
   if(!tourneyState.open){$('queueImportStatus').textContent='Open Tournament entries before adding queued REG/SUPER players.';return;}
   if(!pending.length){$('queueImportStatus').textContent='There are no pending Tournament slot requests to add.';return;}
+  const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
   let added=0,skipped=0;
   const addedIds=[];
   for(const entry of pending){
@@ -1421,19 +1432,20 @@ $('addAllQueue').onclick=async()=>{
     const slotType=String(entry.slotType||entry.slot_type||'').trim().toUpperCase();
     const buyIn=Math.max(0,Number(entry.buyIn||0));
     if(!name||!game||!['REG','SUPER'].includes(slotType)){skipped++;continue;}
-    if(tourneyState.players.length>=Number(tourneyState.limit)){skipped++;continue;}
+    if(bracketPlayers.length>=Number(tourneyState.limit)){skipped++;continue;}
+    const allPlayers=[...bracketPlayers,...(Array.isArray(tourneyState.players)?tourneyState.players:[])];
     const cap=Number(tourneyState.entriesPerPerson||1);
-    if(tourneyState.players.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length>=cap){skipped++;continue;}
-    if(!tourneyState.duplicateGames&&tourneyState.players.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){skipped++;continue;}
-    tourneyState.players.push({name,game,buyIn,slotType,entryId:entry.id});
+    if(allPlayers.filter(p=>tournamentPlayerLabel(p).toLowerCase()===name.toLowerCase()).length>=cap){skipped++;continue;}
+    if(!tourneyState.duplicateGames&&allPlayers.some(p=>String(typeof p==='string'?'':p.game||'').trim().toLowerCase()===game.toLowerCase())){skipped++;continue;}
+    bracketPlayers.push({name,game,buyIn,slotType,entryId:entry.id});
     addedIds.push(String(entry.id));added++;
   }
   if(added){
+    tourneyState.bracketPlayers=bracketPlayers;
     tourneyState.pendingSlotEntries=pending.filter(entry=>!addedIds.includes(String(entry.id)));
-    tourneyState.bracketPlayers=JSON.parse(JSON.stringify(tourneyState.players));
     tourneyState.rounds=[buildTournamentFirstRound()];
     tourneyState.results=[];tourneyState.activeMatch=null;
-    if(tourneyState.players.length>=Number(tourneyState.limit))tourneyState.open=false;
+    if(bracketPlayers.length>=Number(tourneyState.limit))tourneyState.open=false;
     saveTourneyState(false);renderTourney();
     if(typeof publishTournamentConfig==='function')await publishTournamentConfig();
     if(kickSession&&addedIds.length){
@@ -1599,9 +1611,11 @@ async function syncTournamentSlotEntries(){
       const signature=name.toLowerCase()+'|'+game.toLowerCase()+'|'+slotType;
       seen[signature]=(seen[signature]||0)+1;
       const alreadyPending=(Array.isArray(tourneyState.pendingSlotEntries)?tourneyState.pendingSlotEntries:[]).some(x=>String(x.id)===String(entry.id));
-      const alreadyInBracket=tourneyState.players.some(p=>String(p&&p.entryId||'')===String(entry.id));
+      const bracketPlayers=Array.isArray(tourneyState.bracketPlayers)?tourneyState.bracketPlayers:[];
+      const allPlayers=[...bracketPlayers,...(Array.isArray(tourneyState.players)?tourneyState.players:[])];
+      const alreadyInBracket=bracketPlayers.some(p=>String(p&&p.entryId||'')===String(entry.id));
       if(alreadyPending||alreadyInBracket) continue;
-      if(!tourneyState.duplicateGames && tourneyState.players.some(p=>tournamentPlayerGame(p).trim().toLowerCase()===game.toLowerCase())) continue;
+      if(!tourneyState.duplicateGames && allPlayers.some(p=>tournamentPlayerGame(p).trim().toLowerCase()===game.toLowerCase())) continue;
       if(!Array.isArray(tourneyState.pendingSlotEntries))tourneyState.pendingSlotEntries=[];
       tourneyState.pendingSlotEntries.push({id:String(entry.id),name,game,slotType,buyIn:0});
       added++;
