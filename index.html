@@ -345,6 +345,11 @@ body:not(.organizer-authorized) .page .tool-grid:has(#balanceGuess){display:grid
 body:not(.organizer-authorized) .page .tool-field:has(#balanceGuess){display:flex!important}
 body:not(.organizer-authorized) .page #clearAllPredictions,
 body:not(.organizer-authorized) .page #clearAllPicks{display:none!important}
+
+/* OBS tools are organizer-only, including navigation and dashboard shortcuts. */
+body:not(.organizer-authorized) .tabs [data-tab="obs"],
+body:not(.organizer-authorized) #obs,
+body:not(.organizer-authorized) [data-go="obs"]{display:none!important}
 </style>
 </head>
 <body>
