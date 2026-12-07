@@ -333,6 +333,25 @@ body:has(#randomizer.active){
 
  .obs-feature{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.035);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:7px;transition:transform .18s,border-color .18s,background .18s}.obs-feature:hover,.obs-feature:focus-visible{transform:translateY(-2px);border-color:var(--accent);background:rgba(255,255,255,.07);outline:none}.obs-feature .visit{font-weight:800;font-size:.78rem;letter-spacing:.06em;color:var(--accent)}
 
+/* Jessica-style giveaway layout, translated to Daniel's blue/orange theme. */
+.giveaway-shell{max-width:980px;padding:26px}
+.giveaway-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.giveaway-fields .giveaway-section{min-width:0;margin:0;padding:18px;border:1px solid #315674;border-radius:14px;background:#081625}
+.giveaway-primary-fields{grid-template-columns:minmax(0,1.45fr) minmax(190px,.75fr);align-items:stretch;margin-top:16px}
+.giveaway-primary-fields .giveaway-section{display:flex;flex-direction:column;justify-content:center}
+.giveaway-primary-fields .giveaway-count-card{height:100%;min-height:118px;margin:0;display:flex;justify-content:center;align-items:center;gap:14px}
+.giveaway-primary-fields .giveaway-count-card>div{display:flex;flex-direction:column;align-items:center;gap:8px}
+.giveaway-primary-fields .giveaway-count{font-size:2.8rem}
+.giveaway-settings-fields{margin-top:14px}
+.giveaway-settings-fields .giveaway-section{border-bottom:1px solid #315674}
+.giveaway-shell .giveaway-actions{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;padding:0}
+.giveaway-shell .giveaway-actions .tool-btn{min-height:48px;min-width:145px;padding:12px 18px}
+.giveaway-shell .giveaway-heading-row{margin:8px 0 12px}
+.giveaway-shell .giveaway-heading-row h3{font-size:1.1rem}
+.giveaway-shell .tool-list{gap:9px}
+.giveaway-shell .player-row{min-height:48px;padding:12px 14px;border-color:#315674;background:#071321}
+@media(max-width:650px){.giveaway-fields,.giveaway-primary-fields{grid-template-columns:1fr}.giveaway-primary-fields .giveaway-count-card{min-height:100px}.giveaway-shell .giveaway-actions .tool-btn{flex:1 1 100%;min-width:0}}
+
 /* Giveaway settings and management actions are organizer-only; viewers can still see entries and winners. */
 body:not(.organizer-authorized) #giveaways .giveaway-keyword-field,
 body:not(.organizer-authorized) #giveaways .tool-field:has(#giveawayActivityTimer),
@@ -674,33 +693,37 @@ body:not(.organizer-authorized) [data-go="obs"]{display:none!important}
     <div class="giveaway-shell">
       <div class="giveaway-panel-title"><h3>🎁 LIVE CHAT GIVEAWAY</h3><p>Choose a word for chat to type. One entry per Kick account. Activity and subscriber odds are optional.</p></div>
       <div class="giveaway-topline"><span class="giveaway-live-dot"></span><strong id="giveawayStatus">OFFLINE · ENTRIES PAUSED</strong><span class="giveaway-preview-tag">LIVE GIVEAWAY</span></div>
-      <div class="giveaway-section">
-        <label class="tool-field giveaway-keyword-field">Giveaway keyword
-          <div class="giveaway-keyword-row"><input id="giveawayKeyword" maxlength="30" value="" placeholder="Enter keyword"><button class="tool-btn primary" id="saveGiveawayKeyword" type="button">SAVE WORD</button></div>
-        </label>
-        <p class="tool-note">You can change this whenever you want, even while the giveaway is live.</p>
+      <div class="giveaway-fields giveaway-primary-fields">
+        <div class="giveaway-section">
+          <label class="tool-field giveaway-keyword-field">Giveaway keyword
+            <div class="giveaway-keyword-row"><input id="giveawayKeyword" maxlength="30" value="" placeholder="Enter keyword"><button class="tool-btn primary" id="saveGiveawayKeyword" type="button">SAVE WORD</button></div>
+          </label>
+          <p class="tool-note">You can change this whenever you want, even while the giveaway is live.</p>
+        </div>
+        <div class="giveaway-count-card"><div><span class="giveaway-count" id="giveawayCount">0</span><strong>Current entries</strong></div><span>viewers entered</span></div>
       </div>
-      <div class="giveaway-count-card"><div><span class="giveaway-count" id="giveawayCount">0</span><strong>Current entries</strong></div><span>viewers entered</span></div>
-      <div class="giveaway-section">
-        <label class="tool-field">Activity timer (minutes)<input id="giveawayActivityTimer" type="number" min="0" max="1440" step="1" value="0"></label>
-        <p class="tool-note">0 = off. Example: 10 removes entries after 10 minutes without a chat message.</p>
-      </div>
-      <div class="giveaway-section">
-        <label class="tool-field">Winner claim timer
-          <select id="giveawayClaimTimer"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="25">25 seconds</option><option value="30">30 seconds</option></select>
-        </label>
-      </div>
-      <div class="giveaway-section">
-        <label class="tool-field giveaway-label" for="giveawaySubLuckMultiplier">Subscriber luck
-          <select id="giveawaySubLuckMultiplier">
-            <option value="1">1x · Subscribers get normal odds</option>
-            <option value="2">2x · Subscribers get 2x tickets</option>
-            <option value="3">3x · Subscribers get 3x tickets</option>
-            <option value="4">4x · Subscribers get 4x tickets</option>
-            <option value="5">5x · Subscribers get 5x tickets</option>
-            <option value="6">6x · Subscribers get 6x tickets</option>
-          </select>
-        </label>
+      <div class="giveaway-fields giveaway-settings-fields">
+        <div class="giveaway-section">
+          <label class="tool-field">Activity timer (minutes)<input id="giveawayActivityTimer" type="number" min="0" max="1440" step="1" value="0"></label>
+          <p class="tool-note">0 = off. Example: 10 removes entries after 10 minutes without a chat message.</p>
+        </div>
+        <div class="giveaway-section">
+          <label class="tool-field">Winner claim timer
+            <select id="giveawayClaimTimer"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="25">25 seconds</option><option value="30">30 seconds</option></select>
+          </label>
+        </div>
+        <div class="giveaway-section">
+          <label class="tool-field giveaway-label" for="giveawaySubLuckMultiplier">Subscriber luck
+            <select id="giveawaySubLuckMultiplier">
+              <option value="1">1x · Subscribers get normal odds</option>
+              <option value="2">2x · Subscribers get 2x tickets</option>
+              <option value="3">3x · Subscribers get 3x tickets</option>
+              <option value="4">4x · Subscribers get 4x tickets</option>
+              <option value="5">5x · Subscribers get 5x tickets</option>
+              <option value="6">6x · Subscribers get 6x tickets</option>
+            </select>
+          </label>
+        </div>
       </div>
       <div class="giveaway-actions">
         <button class="tool-btn" id="giveawayToggle" type="button" aria-pressed="false">OFF</button>
