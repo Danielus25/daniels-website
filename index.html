@@ -309,6 +309,17 @@ body:has(#randomizer.active){
 
  .obs-feature{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.035);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:7px;transition:transform .18s,border-color .18s,background .18s}.obs-feature:hover,.obs-feature:focus-visible{transform:translateY(-2px);border-color:var(--accent);background:rgba(255,255,255,.07);outline:none}.obs-feature .visit{font-weight:800;font-size:.78rem;letter-spacing:.06em;color:var(--accent)}
 
+/* Giveaway settings and management actions are organizer-only; viewers can still see entries and winners. */
+body:not(.organizer-authorized) #giveaways .giveaway-keyword-field,
+body:not(.organizer-authorized) #giveaways .tool-field:has(#giveawayActivityTimer),
+body:not(.organizer-authorized) #giveaways .tool-field:has(#giveawayClaimTimer),
+body:not(.organizer-authorized) #giveaways .tool-field:has(#giveawaySubLuckMultiplier),
+body:not(.organizer-authorized) #giveaways #saveGiveawayKeyword,
+body:not(.organizer-authorized) #giveaways #giveawayToggle,
+body:not(.organizer-authorized) #giveaways #drawGiveaway,
+body:not(.organizer-authorized) #giveaways #clearGiveawayEntries,
+body:not(.organizer-authorized) #giveaways #clearGiveawayWinners,
+body:not(.organizer-authorized) #giveaways #giveawayEntries button{display:none!important}
 /* Non-organizers can view Bonus Hunt and Cozies results, but cannot access manager controls. */
 body:not(.organizer-authorized) #bonus input,
 body:not(.organizer-authorized) #bonus select,
@@ -823,11 +834,15 @@ let currentKickUser=null;
 let kickHeartbeatTimer=null;
 document.addEventListener('click',function(event){
   if(window.kickDashboardAuthorized===true)return;
+  const giveawayControl=event.target&&event.target.closest&&event.target.closest('#giveaways #saveGiveawayKeyword, #giveaways #giveawayToggle, #giveaways #drawGiveaway, #giveaways #clearGiveawayEntries, #giveaways #clearGiveawayWinners, #giveaways #giveawayEntries button');
+  if(giveawayControl){event.preventDefault();event.stopImmediatePropagation();return;}
   const control=event.target&&event.target.closest&&event.target.closest('#bonus button, #cozies button');
   if(control){event.preventDefault();event.stopImmediatePropagation();}
 },true);
 document.addEventListener('change',function(event){
   if(window.kickDashboardAuthorized===true)return;
+  const giveawaySetting=event.target&&event.target.closest&&event.target.closest('#giveaways #giveawayKeyword, #giveaways #giveawayActivityTimer, #giveaways #giveawayClaimTimer, #giveaways #giveawaySubLuckMultiplier');
+  if(giveawaySetting){event.preventDefault();event.stopImmediatePropagation();return;}
   const control=event.target&&event.target.closest&&event.target.closest('#bonus input, #bonus select, #cozies input, #cozies select');
   if(control){event.preventDefault();event.stopImmediatePropagation();}
 },true);
