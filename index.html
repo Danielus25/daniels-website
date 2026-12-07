@@ -1943,7 +1943,7 @@ try{const v=JSON.parse(localStorage.getItem(gameWheelStoreKey)||'[]');if(Array.i
 try{wheelSettings={...wheelSettings,...JSON.parse(localStorage.getItem(wheelSettingsKey)||'{}')};}catch(e){}
 let wheelLastSpin=null;
 try{wheelLastSpin=JSON.parse(localStorage.getItem('danielus25_wheel_last_spin_v1')||'null');}catch(e){}
-function saveWheelLists(){try{localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));}catch(e){} publishObsSnapshot();}
+function saveWheelLists(){try{localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));}catch(e){} markWheelDirty();publishObsSnapshot();}
 function wheelEntryCount(items,id){const field=$(id);const entries=field?field.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[];return Math.max(items.length,entries.length);}
 function updateWheelDisc(items,discId,hubLabel){
  const disc=$(discId);disc.innerHTML='';
@@ -2000,7 +2000,7 @@ $('clearWheel').onclick=()=>{if(!confirm('Clear the name wheel?'))return;wheelNa
 $('clearGames').onclick=()=>{if(!confirm('Clear the game wheel?'))return;wheelGames=[];saveWheelLists();renderWheels();$('gameWheelResult').textContent='Ready to spin!';$('gameWheelDisc').style.transform='rotate(0deg)';$('gameWheelDisc').dataset.rotation='0';};
 $('editGame').onclick=()=>{if(!wheelGames.length){alert('Add a game first.');return;}const old=prompt('Which game do you want to edit? Enter its current name:',wheelGames[0]);if(old===null)return;const index=wheelGames.findIndex(x=>x.toLowerCase()===old.trim().toLowerCase());if(index<0){alert('That game was not found.');return;}const updated=prompt('Enter the updated game name:',wheelGames[index]);if(updated===null||!updated.trim())return;wheelGames[index]=updated.trim();saveWheelLists();renderWheels();};
 function renderWheelSettings(){$('wheelAutoAdd').textContent=wheelSettings.autoAdd?'ON':'OFF';$('wheelAutoAdd').setAttribute('aria-pressed',String(wheelSettings.autoAdd));$('wheelAutoAdd').classList.toggle('primary',wheelSettings.autoAdd);$('wheelDuplicates').textContent=wheelSettings.duplicates?'ON':'OFF';$('wheelDuplicates').setAttribute('aria-pressed',String(wheelSettings.duplicates));$('wheelDuplicates').classList.toggle('primary',wheelSettings.duplicates);$('wheelEntriesPerPerson').value=String(wheelSettings.perPerson);$('wheelAutoStatus').textContent=wheelSettings.autoAdd?'ON — accepted !slot requests can add the viewer and requested game to the shared wheels.':'OFF — !slot calls still work normally, but nothing is added to either wheel.';}
-$('wheelAutoAdd').onclick=async()=>{wheelSettings.autoAdd=!wheelSettings.autoAdd;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();if(wheelSettings.autoAdd){$('wheelAutoStatus').textContent='ON — sending Wheel announcement to Kick chat…';const chat=await sendWheelChatAnnouncement('🎡 THE NAME WHEEL IS OPEN! Get your game ready and call !slot to get your name and game added to the wheel! 🎮');$('wheelAutoStatus').textContent=chat.ok?'ON — Wheel announcement sent to Kick chat! Accepted !slot requests can add the viewer and requested game to the shared wheels.':'ON — auto-add is enabled, but the Wheel chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');}};$('wheelDuplicates').onclick=()=>{wheelSettings.duplicates=!wheelSettings.duplicates;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};$('saveWheelSettings').onclick=()=>{wheelSettings.perPerson=Math.max(1,Math.min(20,Number($('wheelEntriesPerPerson').value)||1));try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}publishObsSnapshot();renderWheelSettings();};
+$('wheelAutoAdd').onclick=async()=>{wheelSettings.autoAdd=!wheelSettings.autoAdd;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}markWheelDirty();publishObsSnapshot();renderWheelSettings();if(wheelSettings.autoAdd){$('wheelAutoStatus').textContent='ON — sending Wheel announcement to Kick chat…';const chat=await sendWheelChatAnnouncement('🎡 THE NAME WHEEL IS OPEN! Get your game ready and call !slot to get your name and game added to the wheel! 🎮');$('wheelAutoStatus').textContent=chat.ok?'ON — Wheel announcement sent to Kick chat! Accepted !slot requests can add the viewer and requested game to the shared wheels.':'ON — auto-add is enabled, but the Wheel chat announcement failed: '+(chat.error||'Reconnect Kick and try again.');}};$('wheelDuplicates').onclick=()=>{wheelSettings.duplicates=!wheelSettings.duplicates;try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}markWheelDirty();publishObsSnapshot();renderWheelSettings();};$('saveWheelSettings').onclick=()=>{wheelSettings.perPerson=Math.max(1,Math.min(20,Number($('wheelEntriesPerPerson').value)||1));try{localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));}catch(e){}markWheelDirty();publishObsSnapshot();renderWheelSettings();};
 function spinWheelToIndex(items,discId,resultId,label,index){
  const chosen=items[index],disc=$(discId),step=360/items.length;
  const target=((360-((index+0.5)*step))%360+360)%360;
@@ -2021,7 +2021,7 @@ async function spinOneWheel(items,discId,resultId,label,kind){
  const result=await spinWheelToIndex(items,discId,resultId,label,index);
  wheelLastSpin={kind:kind==='name'?'NAME':'GAME',name:kind==='name'?result.chosen:null,game:kind==='game'?result.chosen:null,at:new Date().toISOString()};
  try{localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));}catch(e){}
- publishObsSnapshot();
+ markWheelDirty();publishObsSnapshot();
  lastSingleWheelResult={kind,index,value:result.chosen,resultId,label:label.toUpperCase()};
  $('singleWheelPopupLabel').textContent=lastSingleWheelResult.label;
  $('singleWheelPopupValue').textContent=lastSingleWheelResult.value;
@@ -2053,7 +2053,7 @@ $('spinBoth').onclick=async()=>{
  lastBothWheelResults={name:results[0].chosen,game:results[1].chosen,nameIndex:results[0].index,gameIndex:results[1].index};
  wheelLastSpin={kind:'BOTH',name:results[0].chosen,game:results[1].chosen,at:new Date().toISOString()};
  try{localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));}catch(e){}
- publishObsSnapshot();
+ markWheelDirty();publishObsSnapshot();
  $('wheelPopupName').textContent=lastBothWheelResults.name;
  $('wheelPopupGame').textContent=lastBothWheelResults.game;
  $('wheelResultsModal').showModal();
@@ -2250,7 +2250,8 @@ function saveCozyBonusState(){try{localStorage.setItem(cozyBonusStoreKey,JSON.st
 function cozyPayoutTotal(){return cozyBonusState.entries.reduce((n,b)=>n+Number(b.payout||0),0);}
 function cozyMultiplier(b){const cost=Number(b.spinCost||0);return cost>0?Number(b.payout||0)/cost:0;}
 // Publish manager state to Daniel's project so OBS browser sources can read it.
-let obsPublishTimer=null,obsPublishBusy=false,obsPublishAgain=false,obsSnapshotPollBusy=false,obsLocalDirty=false,obsLastAppliedAt=0;
+let obsPublishTimer=null,obsPublishBusy=false,obsPublishAgain=false,obsSnapshotPollBusy=false,obsLocalDirty=false,obsLastAppliedAt=0,obsWheelRevision=0,obsWheelPublishedRevision=0;
+function markWheelDirty(){obsWheelRevision++;}
 function publishObsSnapshot(){
  const activeKickSession=window.danielKickSession||kickSession||'';
  if(!activeKickSession||!window.kickDashboardAuthorized)return;
@@ -2260,17 +2261,19 @@ function publishObsSnapshot(){
   if(obsPublishBusy){obsPublishAgain=true;return;}
   obsPublishBusy=true;
   try{
+   const wheelRevision=obsWheelRevision;
    const snapshot={
     tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.bracketPlayers||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
-    wheel:{names:wheelNames||[],games:wheelGames||[],settings:wheelSettings||{},lastSpin:wheelLastSpin||null},
     bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn,duplicateCalls:!!bonusState.duplicateCalls,callLimit:Number(bonusState.callLimit)||1},
     cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[],duplicateCalls:!!cozyBonusState.duplicateCalls,callLimit:Number(cozyBonusState.callLimit)||1},
     giveaway:{open:!!giveaway.open,keyword:giveaway.keyword||'',entries:giveaway.entries||[],winner:giveaway.winner||'',winners:giveaway.winners||[],subLuckMultiplier:Number(giveaway.subLuckMultiplier)||1,activityTimer:Number(giveaway.activityTimer)||0,claimTimer:Number(giveaway.claimTimer)||15}
    };
+   if(wheelRevision>obsWheelPublishedRevision)snapshot.wheel={names:wheelNames||[],games:wheelGames||[],settings:wheelSettings||{},lastSpin:wheelLastSpin||null};
    const response=await fetch(BONUS_HUNT_API_URL+'/obs-snapshot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+activeKickSession},body:JSON.stringify(snapshot)});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||'OBS sync failed');
    obsLastAppliedAt=Date.parse(result.updated_at||'')||Date.now();
+   if(wheelRevision===obsWheelRevision)obsWheelPublishedRevision=wheelRevision;
    obsLocalDirty=false;
   }catch(error){console.warn('OBS snapshot sync:',error.message);}
   finally{obsPublishBusy=false;if(obsPublishAgain){obsPublishAgain=false;publishObsSnapshot();}}
@@ -2313,6 +2316,7 @@ async function loadObsSnapshot(){
    localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));
   }catch(e){}
   obsLastAppliedAt=updatedAt;
+  obsWheelPublishedRevision=obsWheelRevision;
   if(typeof renderTourney==='function')renderTourney();
   if(typeof renderBonusHunt==='function')renderBonusHunt();
   if(typeof renderGiveaway==='function')renderGiveaway();
