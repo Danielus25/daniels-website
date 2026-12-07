@@ -1334,9 +1334,18 @@ function setTournamentWinner(ri,mi,name){
   if(previousWinner!==name){
     const winnerLabel=tournamentSlotDisplay(name);
     const isChampion=ri===tourneyState.rounds.length-1&&sourceRoundIndex===ri&&sourceRound.length===1;
+    const winnerSide=match.a===name?'a':'b';
+    const winnerGame=String(tournamentPlayerGame(winnerPlayer)||'').trim();
+    const winnerType=String(typeof winnerPlayer==='string'?'':(winnerPlayer?.slotType||winnerPlayer?.slot_type||'')).trim().toUpperCase();
+    const winnerBuyIn=tournamentPlayerBuyIn(winnerPlayer);
+    const winnerPayout=Number(match.payouts?.[winnerSide]??tournamentPlayerPayout(winnerPlayer));
+    const winnerX=winnerBuyIn>0&&Number.isFinite(winnerPayout)?winnerPayout/winnerBuyIn:0;
+    const formattedWinnerX=new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(winnerX)+'X';
+    const winnerChatLabel='@'+tournamentPlayerLabel(winnerPlayer);
+    const winnerDetails=[winnerGame,winnerType,formattedWinnerX].filter(Boolean).join(' · ');
     const announcement=isChampion
-      ?'🏆 TOURNAMENT CHAMPION: '+winnerLabel+'! Congratulations! 🔥'
-      :'🏆 TOURNAMENT RESULT — ROUND '+(ri+1)+', MATCH '+(mi+1)+': '+winnerLabel+' advances to the next round! 🔥';
+      ?'🏆 TOURNAMENT CHAMPION: '+winnerChatLabel+(winnerDetails?' · '+winnerDetails:'')+'! 🔥'
+      :'🏆 ROUND '+(ri+1)+', MATCH '+(mi+1)+': '+winnerChatLabel+(winnerDetails?' · '+winnerDetails:'')+' advances! 🔥';
     sendTournamentChatAnnouncement(announcement).then(chat=>{
       const status=$('organizerStatus');
       if(status)status.textContent=chat.ok
