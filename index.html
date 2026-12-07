@@ -822,7 +822,7 @@ function renderKickSignIn(user){
   if(kickSignInButton){
     kickSignInButton.disabled=false;
     if(user){
-      kickSignInButton.textContent='ORGANIZER SIGNED IN';
+      kickSignInButton.textContent='@'+String(user.name||user.username||'ORGANIZER').trim().replace(/^@/,'');
       kickSignInButton.setAttribute('aria-label','Sign out of Kick account');
       kickSignInButton.title='Organizer account connected. Click to sign out.';
     }else{
@@ -2496,7 +2496,7 @@ window.addEventListener('hashchange',()=>{
     window.danielKickSession=session||'';
     window.danielKickUser=user;
     button.disabled=false;
-    button.textContent=user?'ORGANIZER SIGNED IN':'SIGN IN WITH KICK';
+    button.textContent=user?'@'+String(user.name||user.username||'ORGANIZER').trim().replace(/^@/,''):'SIGN IN WITH KICK';
     button.setAttribute('aria-label',user?'Sign out of Kick account':'Sign in with Kick');
     button.title=user?'Organizer account connected. Click to sign out.':'Sign in with Kick';
     // Predictions may have loaded before this async session check completed.
