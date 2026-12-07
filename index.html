@@ -244,23 +244,23 @@ body:has(#randomizer.active){
 #randomizer .wheel-settings select{background:#071321;border-color:#315674;color:#f4f8ff;border-radius:10px;padding:10px}
 #randomizer #saveWheelSettings{padding:11px 20px}
 #randomizer #wheelAutoStatus{flex:1 0 100%;margin:2px 0 0;text-align:center}
-#randomizer .wheel-page{max-width:1120px}
+#randomizer .wheel-page{max-width:1320px}
 #randomizer #spinBoth{width:100%;padding:15px;letter-spacing:.06em}
 #randomizer .wheel-page>.tool-note{color:#aabbd0}
 #randomizer .wheel-pair{gap:14px}
 #randomizer .wheel-card{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
   grid-template-rows:auto auto auto auto auto auto minmax(70px,1fr);
   column-gap:16px;row-gap:8px;padding:18px;border-radius:18px;
   border:1px solid #315674;background:linear-gradient(145deg,#14243aee,#0a1422f5);
   box-shadow:0 16px 38px #0007;
 }
 #randomizer .wheel-card h3{grid-column:1/-1;grid-row:1;margin:0 0 4px;color:#d9efff}
-#randomizer .wheel-card .wheel-stage{grid-column:1;grid-row:2 / span 3;width:min(100%,290px);margin:0 auto;align-self:center}
+#randomizer .wheel-card .wheel-stage{grid-column:1;grid-row:2 / span 3;width:min(100%,360px);margin:0 auto;align-self:center}
 #randomizer .wheel-card .wheel-spin{grid-column:1;grid-row:5;margin:0;width:100%;padding:12px}
 #randomizer .wheel-card .wheel-result{grid-column:1;grid-row:6;margin:0;align-self:start;background:#071321;border-color:#315674}
 #randomizer .wheel-card>.tool-field{grid-column:2;grid-row:2;align-self:stretch}
-#randomizer .wheel-card textarea{min-height:150px;background:#071321;color:#f4f8ff;border:1px solid #315674;border-radius:10px;padding:11px}
+#randomizer .wheel-card textarea{min-height:150px;background:#071321;color:#f4f8ff;border:1px solid #315674;border-radius:10px;padding:11px;font-size:1rem}
 #randomizer .wheel-card .wheel-actions{grid-column:2;grid-row:3;margin:0;align-content:start}
 #randomizer .wheel-card .wheel-actions .tool-btn{padding:9px 11px;flex:1 1 42%;font-size:.76rem}
 #randomizer .wheel-card .wheel-list-count{grid-column:2;grid-row:4;margin:0;color:#9bdcff}
@@ -272,7 +272,7 @@ body:has(#randomizer.active){
 #randomizer .wheel-entry-label{
  position:absolute;z-index:3;max-width:29%;padding:2px 4px;
  transform:translate(-50%,-50%);color:#05070b;background:transparent;
- font-size:clamp(9px,1.12vw,14px);line-height:1.1;font-weight:1000;
+ font-size:clamp(11px,1.3vw,16px);line-height:1.15;font-weight:1000;
  -webkit-text-stroke:.45px currentColor;
  text-align:center;text-shadow:none;box-shadow:none;border-radius:0;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
