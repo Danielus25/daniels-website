@@ -527,7 +527,6 @@ body:not(.organizer-authorized) [data-go="obs"]{display:none!important}
 
   <section class="page" id="cozies" role="tabpanel">
     <div class="heading"><h2>COZIES</h2><p>Track cozy stream balances, slot calls, bonuses, and payouts.</p></div>
-    <section class="panel bonus-panel"><div class="bonus-head"><h2>💰 Cozies Starting Balance</h2><strong id="cozyStartingBalanceDisplay">$0.00</strong></div><div class="tool-grid"><label class="tool-field">Starting balance ($)<input id="cozyStartingBalanceInput" type="number" min="0" step="0.01" placeholder="500.00"></label><div class="tool-field tool-bottom"><button class="tool-btn primary" id="saveCozyStartingBalance">SAVE STARTING BALANCE</button></div></div><p class="tool-note">This amount is saved separately from the Bonus Hunt starting balance and is intended for the separate Cozies OBS widget.</p></section>
     <section class="panel bonus-panel"><div class="bonus-head"><h2>🎮 Cozies Slot Queue</h2><div class="bonus-stats two"><div class="feature"><b>BONUSES RECORDED</b><strong id="cozyBonusCount">0</strong></div><div class="feature"><b>TOTAL PAYOUTS</b><strong id="cozyTotalPayout">$0.00</strong></div></div></div><p class="tool-status" id="cozyQueueStatus">Both queues are OFF. !slot requests are paused.</p><div class="tool-grid bonus-fields"><label class="tool-field limit-field">Max pending calls per viewer:<select id="cozyCallLimit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><div class="tool-field tool-bottom"><button class="tool-btn" id="saveCozyCallLimit">SAVE LIMIT</button></div></div><div class="tool-actions bonus-controls"><button class="tool-btn" id="cozyDuplicateToggle">DUPLICATE CALLS: OFF</button><button class="tool-btn" id="cozyQueueToggle">COZIES CALLS: OFF</button><button class="tool-btn danger" id="cozyQueueClear">CLEAR QUEUE</button><button class="tool-btn" id="cozyQueueRefresh">REFRESH QUEUE</button></div><p class="tool-status" id="cozyQueueActionMessage"></p><div id="cozyQueueList" class="tool-list"><p class="empty-state">The Cozies queue is empty.</p></div></section>
     <section class="panel bonus-panel"><div class="bonus-head"><h2>Cozies</h2><div class="tool-actions"><button class="tool-btn" id="cozyGambasAboveSupers">GAMBAS ABOVE SUPERS</button><button class="tool-btn" id="cozySupersLast">SUPERS LAST</button><button class="tool-btn danger" id="clearCozyBonusList">CLEAR ALL</button></div></div><div class="tool-grid bonus-entry-fields"><label class="tool-field">Viewer<input id="cozyBonusViewer" placeholder="Kick username"></label><label class="tool-field">Game<input id="cozyBonusGame" placeholder="Game name"></label><label class="tool-field">Bonus type<select id="cozyBonusType"><option>Regular</option><option>Gamba</option><option>Super</option><option>Epic</option></select></label><label class="tool-field">Spin cost ($)<input id="cozyBonusSpinCost" type="number" min="0" step="0.01" placeholder="0.00"></label><label class="tool-field">Bonus amount ($)<input id="cozyBonusValue" type="number" min="0" step="0.01" placeholder="0.00"></label><div class="tool-field tool-bottom"><button class="tool-btn primary" id="addCozyBonus">ADD BONUS</button></div></div><div id="cozyBonusList" class="tool-list"><p class="empty-state">No Cozies bonuses added yet.</p></div></section>
   </section>
@@ -2303,7 +2302,7 @@ function renderCozyQueue(){
 
 /* Independent Cozies tracker: balance, bonus records, payouts, and queue settings. */
 const cozyBonusStoreKey='danielus25_cozies_tracker_v1';
-let cozyBonusState={startingBalance:0,entries:[],duplicateCalls:false,callLimit:1};
+let cozyBonusState={entries:[],duplicateCalls:false,callLimit:1};
 try{const saved=JSON.parse(localStorage.getItem(cozyBonusStoreKey)||'null');if(saved&&typeof saved==='object')cozyBonusState={...cozyBonusState,...saved};}catch(e){}
 function saveCozyBonusState(){try{localStorage.setItem(cozyBonusStoreKey,JSON.stringify(cozyBonusState));}catch(e){} publishObsSnapshot();}
 function cozyPayoutTotal(){return cozyBonusState.entries.reduce((n,b)=>n+Number(b.payout||0),0);}
@@ -2324,7 +2323,7 @@ function publishObsSnapshot(){
    const snapshot={
     tournament:{name:tourneyState.name||'Tournament',limit:Number(tourneyState.limit)||8,open:!!tourneyState.open,players:tourneyState.bracketPlayers||[],rounds:tourneyState.rounds||[],results:tourneyState.results||[],activeMatch:tourneyState.activeMatch||null},
     bonus_hunt:{hunt:bonusState.hunt||null,entries:bonusState.entries||[],past:bonusState.past||[],queue:bonusState.queue||[],queueOn:!!bonusState.queueOn,duplicateCalls:!!bonusState.duplicateCalls,callLimit:Number(bonusState.callLimit)||1},
-    cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],startingBalance:Number(cozyBonusState.startingBalance)||0,entries:cozyBonusState.entries||[],duplicateCalls:!!cozyBonusState.duplicateCalls,callLimit:Number(cozyBonusState.callLimit)||1},
+    cozies:{queueOn:!!cozyQueueState.queueOn,queue:cozyQueueState.queue||[],entries:cozyBonusState.entries||[],duplicateCalls:!!cozyBonusState.duplicateCalls,callLimit:Number(cozyBonusState.callLimit)||1},
     giveaway:{open:!!giveaway.open,keyword:giveaway.keyword||'',entries:giveaway.entries||[],winner:giveaway.winner||'',winners:giveaway.winners||[],subLuckMultiplier:Number(giveaway.subLuckMultiplier)||1,activityTimer:Number(giveaway.activityTimer)||0,claimTimer:Number(giveaway.claimTimer)||15}
    };
    if(wheelRevision>obsWheelPublishedRevision)snapshot.wheel={names:wheelNames||[],games:wheelGames||[],settings:wheelSettings||{},lastSpin:wheelLastSpin||null};
@@ -2357,7 +2356,7 @@ async function loadObsSnapshot(){
   if(typeof t.open==='boolean')tourneyState.open=t.open;
   bonusState={...bonusState,...b};
   cozyQueueState={...cozyQueueState,queueOn:!!co.queueOn,queue:Array.isArray(co.queue)?co.queue:[]};
-  cozyBonusState={...cozyBonusState,startingBalance:Number(co.startingBalance)||0,entries:Array.isArray(co.entries)?co.entries:[],duplicateCalls:!!co.duplicateCalls,callLimit:Number(co.callLimit)||1};
+  cozyBonusState={...cozyBonusState,entries:Array.isArray(co.entries)?co.entries:[],duplicateCalls:!!co.duplicateCalls,callLimit:Number(co.callLimit)||1};
   giveaway={...giveaway,...g,entries:Array.isArray(g.entries)?g.entries:[],winners:Array.isArray(g.winners)?g.winners:[]};
   if(Array.isArray(w.names))wheelNames=w.names.slice();
   if(Array.isArray(w.games))wheelGames=w.games.slice();
@@ -2418,7 +2417,6 @@ async function loadSharedWheelState(){
  finally{wheelStatePollBusy=false;}
 }
 function renderCozies(){
- $('cozyStartingBalanceDisplay').textContent=bonusMoney(cozyBonusState.startingBalance);
  $('cozyBonusCount').textContent=String(cozyBonusState.entries.length);
  $('cozyTotalPayout').textContent=bonusMoney(cozyPayoutTotal());
  $('cozyQueueStatus').textContent=bonusState.queueOn?'Bonus Hunt calls are ON and take priority for new !slot requests. Cozies calls are '+(cozyQueueState.queueOn?'also ON but on standby.':'OFF.'):cozyQueueState.queueOn?'Cozies calls are ON. New !slot requests go to this queue.':'Both queues are OFF. !slot requests are paused.';
@@ -2441,7 +2439,6 @@ function renderCozies(){
  if(!cozyBonusState.entries.length)list.innerHTML='<p class="empty-state">No Cozies bonuses added yet.</p>';
  cozyBonusState.entries.forEach((b,i)=>{const row=document.createElement('div');row.className='bonus-entry-row';const info=document.createElement('div');info.innerHTML='<strong>'+String(i+1)+'. '+escapeBonus(b.game)+'</strong><small>@'+escapeBonus(b.viewer)+' · '+escapeBonus(b.type)+' · Spin '+bonusMoney(b.spinCost)+' · Bonus '+bonusMoney(b.value)+'</small>';row.append(info);if(!b.opened){const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Payout ($)';input.className='bonus-payout-input';const save=document.createElement('button');save.className='tool-btn primary';save.textContent='SAVE PAYOUT';save.onclick=()=>{if(input.value.trim()===''||!Number.isFinite(Number(input.value))||Number(input.value)<0){alert('Enter a valid payout amount.');return;}b.payout=Number(input.value);b.opened=true;saveCozyBonusState();renderCozies();};row.append(input,save);}else{const paid=document.createElement('strong');paid.textContent='Payout '+bonusMoney(b.payout)+' · '+cozyMultiplier(b).toFixed(2)+'x';row.append(paid);}const remove=document.createElement('button');remove.className='tool-btn danger';remove.textContent='REMOVE';remove.onclick=()=>{cozyBonusState.entries.splice(i,1);saveCozyBonusState();renderCozies();};row.append(remove);list.append(row);});
 }
-$('saveCozyStartingBalance').onclick=()=>{const v=$('cozyStartingBalanceInput').value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('Enter a valid starting balance.');return;}cozyBonusState.startingBalance=Number(v);saveCozyBonusState();renderCozies();};
 function applySharedCoziesState(state){
  if(!state)return;
  const before=JSON.stringify({queueOn:cozyQueueState.queueOn,queue:cozyQueueState.queue,duplicateCalls:cozyBonusState.duplicateCalls,callLimit:cozyBonusState.callLimit});
