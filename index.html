@@ -2470,7 +2470,8 @@ async function loadSharedCoziesState(){
 async function saveSharedCoziesSettings(patch){
  const result=await coziesQueueAction('cozies-settings',patch);
  if(result.state)applySharedCoziesState(result.state);
- if(result.chatError)$('cozyQueueActionMessage').textContent='Saved, but Kick chat announcement failed: '+result.chatError;
+ if(result.chatError)$('cozyQueueActionMessage').textContent='Cozies setting saved, but the Kick chat announcement failed: '+result.chatError;
+ else if(result.chatSent===true)$('cozyQueueActionMessage').textContent=patch.queue_enabled===true?'Cozies calls are ON — announcement sent to Kick chat!':'Cozies calls are OFF — announcement sent to Kick chat!';
  else $('cozyQueueActionMessage').textContent='Cozies queue settings saved.';
 }
 $('cozyQueueToggle').onclick=async()=>{try{await saveSharedCoziesSettings({queue_enabled:!cozyQueueState.queueOn});}catch(error){$('cozyQueueActionMessage').textContent=error.message;}};
