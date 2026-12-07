@@ -323,12 +323,10 @@
       return;
     }
     if (!draft && viewer && settings.enabled && !settings.locked) draft = { rounds };
-    if (!draft) {
-      editor.innerHTML = '<div class="prediction-empty">Sign in with Kick to make your picks.</div>';
-      submit.disabled = true;
-      if (progressLabel) progressLabel.textContent = '';
-      return;
-    }
+    // Always render the published bracket, even after guesses are locked or
+    // when a viewer is signed out. The matchup buttons and Save control below
+    // remain disabled unless the viewer is signed in and picks are open.
+    if (!draft) draft = { rounds };
     draft.rounds = rounds;
     let total = 0, done = 0;
     rounds.forEach((round, roundIndex) => {
