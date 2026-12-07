@@ -330,6 +330,21 @@ body:not(.organizer-authorized) #bonus button,
 body:not(.organizer-authorized) #cozies input,
 body:not(.organizer-authorized) #cozies select,
 body:not(.organizer-authorized) #cozies button{display:none!important}
+
+/* Site-wide viewer permissions: only Jessica and Daniel see organizer controls.
+   Keep viewer participation actions available (balance guesses and bracket picks). */
+body:not(.organizer-authorized) .page button:not(.obs-feature):not(#submitBalanceGuess):not(#submitPicks):not(#refreshGiveaway):not(#refreshBonus){display:none!important}
+body:not(.organizer-authorized) .page input:not(#balanceGuess),
+body:not(.organizer-authorized) .page select,
+body:not(.organizer-authorized) .page textarea,
+body:not(.organizer-authorized) .page label.tool-field:not(:has(#balanceGuess)){display:none!important}
+body:not(.organizer-authorized) .page .tool-grid:not(:has(#balanceGuess)){display:none!important}
+body:not(.organizer-authorized) .page .tool-actions:not(:has(#submitBalanceGuess)):not(:has(#submitPicks)){display:none!important}
+body:not(.organizer-authorized) .page .tool-actions:has(#submitBalanceGuess),
+body:not(.organizer-authorized) .page .tool-grid:has(#balanceGuess){display:flex!important}
+body:not(.organizer-authorized) .page .tool-field:has(#balanceGuess){display:flex!important}
+body:not(.organizer-authorized) .page #clearAllPredictions,
+body:not(.organizer-authorized) .page #clearAllPicks{display:none!important}
 </style>
 </head>
 <body>
