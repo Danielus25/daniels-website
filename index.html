@@ -586,6 +586,7 @@ body:has(#randomizer.active){
       <div class="wheel-modal-result"><span>NAME</span><strong id="wheelPopupName"></strong></div>
       <div class="wheel-modal-result"><span>GAME</span><strong id="wheelPopupGame"></strong></div>
       <label class="tool-field">BET SIZE TO ADD TO BONUS HUNT ($)<input id="wheelBonusBetSize" type="number" min="0.01" step="0.01" placeholder="Enter bet size"></label>
+      <label class="tool-field">BONUS TYPE<select id="wheelBonusType"><option value="Regular">REG</option><option value="Super">SUPER</option><option value="Epic">EPIC</option><option value="Gamba">GAMBA</option></select></label>
       <div class="wheel-modal-actions">
         <button type="button" class="tool-btn primary" id="addWheelWinnerToBonusHunt">ADD TO BONUS HUNT</button>
         <button type="button" class="tool-btn danger" id="removeBothWheelWinners">REMOVE BOTH</button>
@@ -2069,7 +2070,7 @@ $('addWheelWinnerToBonusHunt').onclick=()=>{
  if(!bonusState.hunt){alert('Start a Bonus Hunt before adding the winning name and game.');return;}
  if(!bonusState.duplicateCalls&&bonusState.entries.some(b=>String(b.game||'').trim().toLowerCase()===lastBothWheelResults.game.trim().toLowerCase())){alert('That game is already in the Bonus Hunt. Turn duplicate calls ON to allow it.');return;}
  const picked={...lastBothWheelResults};
- bonusState.entries.push({viewer:picked.name.replace(/^@/,''),game:picked.game,type:'Regular',spinCost,value:0,payout:0,opened:false});
+ bonusState.entries.push({viewer:picked.name.replace(/^@/,''),game:picked.game,type:$('wheelBonusType').value||'Regular',spinCost,value:0,payout:0,opened:false});
  saveBonusState();renderBonusHunt();
  const removeAt=(items,index,value)=>{if(items[index]===value)items.splice(index,1);else{const found=items.indexOf(value);if(found>=0)items.splice(found,1);}};
  removeAt(wheelNames,picked.nameIndex,picked.name);removeAt(wheelGames,picked.gameIndex,picked.game);
