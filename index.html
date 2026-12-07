@@ -1942,6 +1942,7 @@ try{const v=JSON.parse(localStorage.getItem(wheelStoreKey)||'[]');if(Array.isArr
 try{const v=JSON.parse(localStorage.getItem(gameWheelStoreKey)||'[]');if(Array.isArray(v))wheelGames=v;}catch(e){}
 try{wheelSettings={...wheelSettings,...JSON.parse(localStorage.getItem(wheelSettingsKey)||'{}')};}catch(e){}
 let wheelLastSpin=null;
+let wheelStatePollBusy=false;
 try{wheelLastSpin=JSON.parse(localStorage.getItem('danielus25_wheel_last_spin_v1')||'null');}catch(e){}
 function saveWheelLists(){try{localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));}catch(e){} markWheelDirty();publishObsSnapshot();}
 function wheelEntryCount(items,id){const field=$(id);const entries=field?field.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[];return Math.max(items.length,entries.length);}
@@ -2326,6 +2327,38 @@ async function loadObsSnapshot(){
  }catch(error){console.warn('Shared Daniel state sync:',error.message);}
  finally{obsSnapshotPollBusy=false;}
 }
+async function loadSharedWheelState(){
+ if(wheelStatePollBusy||obsWheelRevision>obsWheelPublishedRevision)return;
+ wheelStatePollBusy=true;
+ try{
+  const response=await fetch(BONUS_HUNT_API_URL+'/wheel-state?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Could not refresh the shared wheels.');
+  const result=await response.json(),w=result.wheel||{};
+  if(obsWheelRevision>obsWheelPublishedRevision)return;
+  const nextNames=Array.isArray(w.names)?w.names:[];
+  const nextGames=Array.isArray(w.games)?w.games:[];
+  const nextSettings=w.settings&&typeof w.settings==='object'?w.settings:{};
+  const nextSpin=w.lastSpin===undefined?wheelLastSpin:w.lastSpin;
+  const changed=JSON.stringify(wheelNames)!==JSON.stringify(nextNames)||
+   JSON.stringify(wheelGames)!==JSON.stringify(nextGames)||
+   JSON.stringify(wheelSettings)!==JSON.stringify({...wheelSettings,...nextSettings})||
+   JSON.stringify(wheelLastSpin)!==JSON.stringify(nextSpin);
+  if(!changed)return;
+  wheelNames=nextNames.slice();
+  wheelGames=nextGames.slice();
+  wheelSettings={...wheelSettings,...nextSettings};
+  wheelLastSpin=nextSpin;
+  try{
+   localStorage.setItem(wheelStoreKey,JSON.stringify(wheelNames));
+   localStorage.setItem(gameWheelStoreKey,JSON.stringify(wheelGames));
+   localStorage.setItem(wheelSettingsKey,JSON.stringify(wheelSettings));
+   localStorage.setItem('danielus25_wheel_last_spin_v1',JSON.stringify(wheelLastSpin));
+  }catch(e){}
+  renderWheels();
+  renderWheelSettings();
+ }catch(error){console.warn('Shared Wheel sync:',error.message);}
+ finally{wheelStatePollBusy=false;}
+}
 function renderCozies(){
  $('cozyStartingBalanceDisplay').textContent=bonusMoney(cozyBonusState.startingBalance);
  $('cozyBonusCount').textContent=String(cozyBonusState.entries.length);
@@ -2425,6 +2458,8 @@ if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
 // Load Daniel's shared state from his own database, then keep other signed-in devices in sync.
 loadObsSnapshot();
+loadSharedWheelState();
+setInterval(()=>{if(document.visibilityState==='visible')loadSharedWheelState();},1000);
 loadSharedCoziesState();
 loadSharedGiveawayState();
 setInterval(()=>{if(document.visibilityState==='visible'){loadObsSnapshot();loadSharedCoziesState();loadSharedGiveawayState();}},5000);
