@@ -1014,6 +1014,14 @@ function syncTournamentBracketSize(resetProgress=false){
   }
   return false;
 }
+function tournamentHasMatchProgress(){
+  if(tourneyState.activeMatch)return true;
+  const rounds=Array.isArray(tourneyState.rounds)?tourneyState.rounds:[];
+  return rounds.some(round=>Array.isArray(round)&&round.some(match=>
+    !!(match&&match.winner) ||
+    !!(match&&match.payouts&&(Number(match.payouts.a||0)>0||Number(match.payouts.b||0)>0))
+  ));
+}
 function renderTourney(){
   if(!restoringSavedPlayersOnly)syncTournamentBracketSize(false);
   $('tourneyName').value=tourneyState.name||'';
@@ -1055,7 +1063,7 @@ function renderTourney(){
         $('queueImportStatus').textContent='The tournament bracket is full.';
         return;
       }
-      if(tourneyState.rounds.length&&!confirm('Adding this player will rebuild the bracket and reset match progress. Continue?'))return;
+      if(tournamentHasMatchProgress()&&!confirm('Adding this player will rebuild the bracket and reset match progress. Continue?'))return;
       const movedPlayer=JSON.parse(JSON.stringify(selected));
       bracketPlayers.push(movedPlayer);
       tourneyState.bracketPlayers=bracketPlayers;
@@ -2573,7 +2581,7 @@ document.addEventListener('click',function(event){
     if(status)status.textContent='The tournament bracket is full.';
     return;
   }
-  if(tourneyState.rounds.length&&!confirm('Adding this player will rebuild the bracket and reset match progress. Continue?'))return;
+  if(tournamentHasMatchProgress()&&!confirm('Adding this player will rebuild the bracket and reset match progress. Continue?'))return;
   const movedPlayer=JSON.parse(JSON.stringify(selected));
   bracketPlayers.push(movedPlayer);
   tourneyState.bracketPlayers=bracketPlayers;
