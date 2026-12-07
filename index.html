@@ -2485,7 +2485,6 @@ $('addCozyBonus').onclick=async()=>{
  const viewer=$('cozyBonusViewer').value.trim().replace(/^@/,''),game=$('cozyBonusGame').value.trim(),type=$('cozyBonusType').value,spinCost=Number($('cozyBonusSpinCost').value||0),value=Number($('cozyBonusValue').value||0);
  if(!game||!viewer){alert('Enter both the viewer and game name.');return;}
  if(!Number.isFinite(spinCost)||spinCost<0||!Number.isFinite(value)||value<0){alert('Enter valid dollar amounts.');return;}
- if(!cozyBonusState.duplicateCalls&&cozyBonusState.entries.some(b=>b.game.toLowerCase()===game.toLowerCase())){alert('That game is already in Cozies. Turn duplicate calls ON to allow it.');return;}
  const queuedItem=cozyQueueItemToRemove&&cozyQueueItemToRemove.viewer.toLowerCase()===viewer.toLowerCase()&&cozyQueueItemToRemove.game.toLowerCase()===game.toLowerCase()?{...cozyQueueItemToRemove}:null;
  cozyBonusState.entries.push({viewer,game,type,spinCost,value,payout:0,opened:false});saveCozyBonusState();
  $('cozyBonusViewer').value='';$('cozyBonusGame').value='';$('cozyBonusSpinCost').value='';$('cozyBonusValue').value='';cozyQueueItemToRemove=null;renderCozies();
