@@ -2508,6 +2508,10 @@ let savedTab='home';
 try{
   savedTab=localStorage.getItem('danielus25_active_tab')||'home';
 }catch(e){savedTab='home';}
+// A direct tab link (for example #balance from Kick chat) takes priority over
+// the previously saved tab when the page first opens.
+const linkedTab=location.hash.slice(1).split('&')[0];
+if(pages.some(p=>p.id===linkedTab)) savedTab=linkedTab;
 if(savedTab==='dashboard' && window.kickDashboardAuthorized!==true) savedTab='home';
 if(!pages.some(p=>p.id===savedTab)) savedTab='home';
 showPage(savedTab);
