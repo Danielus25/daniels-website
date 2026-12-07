@@ -170,6 +170,7 @@ header{background:#070b14d9}
 \n
 /* Giveaway manager layout */
 .giveaway-shell{max-width:850px;margin:16px auto 28px;padding:22px;border:1px solid #315674;border-radius:20px;background:linear-gradient(145deg,#12243aee,#091522f2);box-shadow:0 18px 48px #0008}
+.giveaway-panel-title{text-align:center;padding:2px 0 18px}.giveaway-panel-title h3{margin:0;color:#8ed7ff;font-size:1.2rem}.giveaway-panel-title p{margin:7px 0 0;color:#aabbd0;line-height:1.55}
 .giveaway-topline{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #29445e;font-size:.9rem;letter-spacing:.04em}
 .giveaway-live-dot{width:10px;height:10px;border-radius:50%;background:#ff8b38;box-shadow:0 0 12px #ff8b38}
 .giveaway-preview-tag{margin-left:auto;border:1px solid #315674;border-radius:999px;padding:5px 9px;color:#9bdcff;font-size:.68rem;font-weight:900}
@@ -647,8 +648,9 @@ body:not(.organizer-authorized) [data-go="obs"]{display:none!important}
   </section>
 
   <section class="page" id="giveaways" role="tabpanel">
-    <div class="heading"><h2>🎁 LIVE CHAT GIVEAWAY</h2><p>Choose a word for chat to type. One entry per Kick account. Activity and subscriber odds are optional.</p></div>
+    <div class="heading"><h2>🎁 KEYWORD GIVEAWAY</h2><p>Pick a keyword, let chat enter, and draw a random winner. One entry per Kick account. 💙</p></div>
     <div class="giveaway-shell">
+      <div class="giveaway-panel-title"><h3>🎁 LIVE CHAT GIVEAWAY</h3><p>Choose a word for chat to type. One entry per Kick account. Activity and subscriber odds are optional.</p></div>
       <div class="giveaway-topline"><span class="giveaway-live-dot"></span><strong id="giveawayStatus">OFFLINE · ENTRIES PAUSED</strong><span class="giveaway-preview-tag">LIVE GIVEAWAY</span></div>
       <div class="giveaway-section">
         <label class="tool-field giveaway-keyword-field">Giveaway keyword
@@ -692,7 +694,7 @@ body:not(.organizer-authorized) [data-go="obs"]{display:none!important}
         <div class="giveaway-heading-row"><h3>🏆 WINNERS</h3><button class="tool-btn danger" id="clearGiveawayWinners" type="button">CLEAR</button></div>
         <div id="giveawayWinners" class="tool-list"><div class="empty-state">No winners yet.</div></div>
       </div>
-      <p class="tool-note">Live entries are collected from Kick chat, one entry per Kick account. In Kick Account Settings → Developer → Daniel's app, turn Webhooks ON and set the webhook URL to https://kwvbfqqeubisunidtckx.supabase.co/functions/v1/kick-webhooks.</p>
+
     </div>
   </section>
 
