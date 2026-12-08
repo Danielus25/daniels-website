@@ -2257,7 +2257,7 @@ function renderGiveaway(){
  $('giveawaySubLuckMultiplier').value=String(Math.max(1,Math.min(6,Number(giveaway.subLuckMultiplier)||1)));
  const status=giveaway.status==='active'?(giveaway.entriesOpen?'LIVE · ENTRIES OPEN':'LIVE · ENTRIES PAUSED'):giveaway.status==='closed'?'GIVEAWAY CLOSED':'OFFLINE · GIVEAWAY NOT STARTED';
  $('giveawayStatus').textContent=status;
- $('giveawayToggle').textContent=giveaway.status==='active'?(giveaway.entriesOpen?'PAUSE ENTRIES':'REOPEN ENTRIES'):'START GIVEAWAY';
+ $('giveawayToggle').textContent=giveaway.status==='active'?(giveaway.entriesOpen?'ON':'OFF'):'START GIVEAWAY';
  $('giveawayToggle').setAttribute('aria-pressed',giveaway.entriesOpen?'true':'false');
  $('giveawayToggle').classList.toggle('primary',giveaway.entriesOpen);
  $('giveawayCount').textContent=String(giveaway.entries.length);
