@@ -538,7 +538,7 @@ body:not(.organizer-authorized) [data-go="obs"]{display:none!important}
     <section class="panel bonus-panel">
       <div class="bonus-head"><div><h2 id="huntTitle">No active bonus hunt</h2><p class="muted" id="huntStatus">Start a hunt to begin tracking bonuses.</p></div><button class="tool-btn" id="refreshBonus">Refresh</button></div>
       <div class="bonus-stats">
-        <div class="feature"><b>STARTING BALANCE</b><strong id="startingBalance">$0.00</strong></div>
+        <div class="feature"><b>STARTING BALANCE</b><div class="starting-balance-controls"><strong id="startingBalance">$0.00</strong><input id="startingBalanceEdit" type="number" min="0" step="0.01" aria-label="Edit starting balance" placeholder="0.00" style="display:none;max-width:140px"><button type="button" class="tool-btn" id="editStartingBalance">EDIT</button><button type="button" class="tool-btn primary" id="saveStartingBalance" style="display:none">SAVE</button></div></div>
         <div class="feature"><b>BONUSES SAVED</b><strong id="bonusCount">0</strong></div>
         <div class="feature"><b>TOTAL PAYOUT</b><strong id="totalPayout">$0.00</strong></div>
       </div>
@@ -1815,11 +1815,18 @@ async function saveSharedBonusSettings(patch){
 function bonusMoney(v){return '$'+Number(v||0).toFixed(2);}
 function bonusPayoutTotal(){return bonusState.entries.reduce((n,b)=>n+Number(b.payout||0),0);}
 function bonusMultiplier(b){const cost=Number(b.spinCost||0);return cost>0?Number(b.payout||0)/cost:0;}
+let startingBalanceEditing=false;
 function renderBonusHunt(){
  const h=bonusState.hunt,entries=bonusState.entries||[],payout=bonusPayoutTotal();
  $('huntTitle').textContent=h?.name||'No active bonus hunt';
  $('huntStatus').textContent=h?'Hunt started '+new Date(h.startedAt).toLocaleString():'Start a hunt to begin tracking bonuses.';
  $('startingBalance').textContent=bonusMoney(h?.startingBalance);
+ $('startingBalance').style.display=startingBalanceEditing?'none':'';
+ $('startingBalanceEdit').style.display=startingBalanceEditing?'inline-block':'none';
+ $('editStartingBalance').style.display=h&&!startingBalanceEditing?'inline-flex':'none';
+ $('saveStartingBalance').style.display=h&&startingBalanceEditing?'inline-flex':'none';
+ if(!startingBalanceEditing)$('startingBalanceEdit').value=h?Number(h.startingBalance||0).toFixed(2):'';
+ $('editStartingBalance').disabled=!h;
  $('bonusCount').textContent=String(entries.length);
  $('totalPayout').textContent=bonusMoney(payout);
  $('bonusQueueStatus').textContent=bonusState.queueOn?'Bonus Hunt calls are ON. New !slot requests go to this queue.':'Bonus Hunt calls are OFF.';
@@ -1868,6 +1875,8 @@ function renderBonusHunt(){
 }
 function escapeBonus(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $('refreshBonus').onclick=renderBonusHunt;
+$('editStartingBalance').onclick=()=>{if(!bonusState.hunt)return;if(!window.kickDashboardAuthorized){alert('Organizer sign-in required.');return;}startingBalanceEditing=true;renderBonusHunt();$('startingBalanceEdit').focus();$('startingBalanceEdit').select();};
+$('saveStartingBalance').onclick=()=>{if(!bonusState.hunt)return;const raw=$('startingBalanceEdit').value.trim(),value=Number(raw);if(raw===''||!Number.isFinite(value)||value<0){alert('Enter a valid starting balance.');return;}bonusState.hunt.startingBalance=value;startingBalanceEditing=false;saveBonusState();renderBonusHunt();};
 $('startHunt').onclick=()=>{if(bonusState.hunt){alert('End the current hunt before starting another.');return;}const name=$('huntName').value.trim()||'Bonus Hunt',balance=Number($('startingBalanceInput').value);if($('startingBalanceInput').value.trim()===''||!Number.isFinite(balance)||balance<0){alert('Enter a valid starting balance.');return;}bonusState.hunt={name,startingBalance:balance,startedAt:new Date().toISOString()};bonusState.entries=[];$('finalBalanceInput').value='';saveBonusState();renderBonusHunt();};
 $('endHunt').onclick=()=>{if(!bonusState.hunt)return;const entered=$('finalBalanceInput').value.trim(),finalBalance=entered===''?bonusPayoutTotal():Number(entered);if(!Number.isFinite(finalBalance)||finalBalance<0){alert('Enter a valid final bankroll balance.');return;}const completed={name:bonusState.hunt.name,startedAt:bonusState.hunt.startedAt,endedAt:new Date().toISOString(),startingBalance:bonusState.hunt.startingBalance,finalBalance,count:bonusState.entries.length,totalPayout:bonusPayoutTotal(),entries:JSON.parse(JSON.stringify(bonusState.entries))};bonusState.past.unshift(completed);bonusState.hunt=null;saveBonusState();renderBonusHunt();if(typeof renderBalanceGame==='function')renderBalanceGame();if(typeof syncCompletedBonusHunt==='function')syncCompletedBonusHunt(completed);};
 $('clearBonuses').onclick=()=>{if(!confirm('Clear all bonuses from the current hunt?'))return;bonusState.entries=[];saveBonusState();renderBonusHunt();};
