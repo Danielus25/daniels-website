@@ -1855,7 +1855,26 @@ function renderBonusHunt(){
    $('bonusViewer').focus({preventScroll:true});
    $('bonusQueueActionMessage').textContent='Game selected. Enter the spin cost and bonus amount, then click ADD BONUS. The queue request will only be removed after the bonus is saved.';
   };
-  row.append(label,add);q.append(row);
+  const remove=document.createElement('button');remove.type='button';remove.className='tool-btn danger';remove.textContent='REMOVE';remove.title='Remove only this pending Bonus Hunt request';
+  remove.onclick=async()=>{
+   const activeKickSession=window.danielKickSession||kickSession||'';
+   if(!window.kickDashboardAuthorized||!activeKickSession){$('bonusQueueActionMessage').textContent='Sign in with an authorized organizer Kick account to remove a Bonus Hunt request.';return;}
+   if(!confirm('Remove @'+String(x.viewer||'').replace(/^@/,'')+' — '+String(x.game||'')+' from the Bonus Hunt queue?'))return;
+   remove.disabled=true;add.disabled=true;
+   $('bonusQueueActionMessage').textContent='Removing @'+String(x.viewer||'').replace(/^@/,'')+' — '+String(x.game||'')+' from the shared queue…';
+   try{
+    const response=await fetch(BONUS_HUNT_API_URL+'/remove-queued-slot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+activeKickSession},body:JSON.stringify({viewer:String(x.viewer||'').replace(/^@/,''),game:String(x.game||'')})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'Could not remove this request from the Bonus Hunt queue.');
+    if(result.state)applySharedBonusState(result.state);else await loadSharedBonusState();
+    $('bonusQueueActionMessage').textContent='Removed @'+String(x.viewer||'').replace(/^@/,'')+' — '+String(x.game||'')+' from the Bonus Hunt queue.';
+   }catch(error){
+    $('bonusQueueActionMessage').textContent=error.message||'Could not remove this Bonus Hunt request. Refresh the queue and try again.';
+    remove.disabled=false;add.disabled=false;
+    await loadSharedBonusState();
+   }
+  };
+  row.append(label,add,remove);q.append(row);
  });
  const list=$('bonusList');list.innerHTML='';
  const pendingEntries=entries.map((b,index)=>({b,index})).filter(item=>!item.b.opened);
