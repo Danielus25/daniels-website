@@ -63,18 +63,11 @@ function wheelMarkup(items,label,key,lastValue,shouldSpin){
  const colors=['#1686c4','#29baff','#477e9d','#ff7628','#d96832','#f7a15d','#237cae','#e58a4b'];
  const step=items.length?360/items.length:360;
  const segments=items.map((item,i)=>colors[i%colors.length]+' '+(i*step)+'deg '+((i+1)*step)+'deg').join(',');
+ const startRotation=wheelRotations[key]||0; let endRotation=startRotation;
  const targetIndex=items.findIndex(x=>String(x)===String(lastValue));
- if(shouldSpin&&targetIndex>=0){
-  const target=((360-((targetIndex+.5)*step))%360+360)%360;
-  const currentMod=((wheelRotations[key]%360)+360)%360;
-  wheelRotations[key]+=(6+Math.floor(Math.random()*3))*360+(target-currentMod+360)%360;
- }
- const labels=items.map((item,i)=>{
-  const angle=(i+.5)*step-90,rad=angle*Math.PI/180;
-  const x=50+34*Math.cos(rad),y=50+34*Math.sin(rad);
-  return '<span class="obs-wheel-label" style="left:'+x+'%;top:'+y+'%">'+esc(item)+'</span>';
- }).join('');
- return '<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel-wrap"><div class="obs-wheel" style="background:'+(items.length?'conic-gradient('+segments+')':'conic-gradient(#182b3f,#243e56,#182b3f)')+';transform:rotate('+wheelRotations[key]+'deg)">'+labels+'<span class="obs-wheel-count">'+items.length+'</span></div><i class="obs-wheel-pointer"></i></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
+ if(shouldSpin&&targetIndex>=0){const target=((360-((targetIndex+.5)*step))%360+360)%360;const currentMod=((startRotation%360)+360)%360;endRotation=startRotation+(6+Math.floor(Math.random()*3))*360+(target-currentMod+360)%360;wheelRotations[key]=endRotation;}
+ const labels=items.map((item,i)=>{const angle=(i+.5)*step-90,rad=angle*Math.PI/180;const x=50+34*Math.cos(rad),y=50+34*Math.sin(rad);return '<span class="obs-wheel-label" style="left:'+x+'%;top:'+y+'%">'+esc(item)+'</span>';}).join('');
+ return '<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel-wrap"><div class="obs-wheel" data-wheel-target="'+endRotation+'" style="background:'+(items.length?'conic-gradient('+segments+')':'conic-gradient(#182b3f,#243e56,#182b3f)')+';transform:rotate('+startRotation+'deg)">'+labels+'<span class="obs-wheel-count">'+items.length+'</span></div><i class="obs-wheel-pointer"></i></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
 }
 function showWheelWinner(last){
  const popup=document.getElementById('wheel-winner-popup');
@@ -95,6 +88,7 @@ function renderWheel(d){
   wheelMarkup(names,'🎡 NAMES','names',last?.name,shouldSpin&&!!last?.name)+
   wheelMarkup(games,'🎰 GAMES','games',last?.game,shouldSpin&&!!last?.game)+'</div>';
  root.innerHTML=out+'<div id="wheel-winner-popup" class="wheel-winner-popup"></div>';
+ if(shouldSpin){requestAnimationFrame(()=>requestAnimationFrame(()=>{root.querySelectorAll('.obs-wheel[data-wheel-target]').forEach(el=>{el.style.transform='rotate('+el.dataset.wheelTarget+'deg)';});}));}
  if(wheelPopupVisible&&wheelPopupData)showWheelWinner(wheelPopupData);
  if(shouldSpin){
   wheelPopupVisible=false;
