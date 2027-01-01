@@ -55,6 +55,7 @@ function renderCozies(d){
 }
 let wheelSeenSpin='';
 let wheelRotations={names:0,games:0};
+let wheelPopupTimer=null;
 function wheelMarkup(items,label,key,lastValue,shouldSpin){
  const colors=['#1686c4','#29baff','#477e9d','#ff7628','#d96832','#f7a15d','#237cae','#e58a4b'];
  const step=items.length?360/items.length:360;
@@ -63,14 +64,22 @@ function wheelMarkup(items,label,key,lastValue,shouldSpin){
  if(shouldSpin&&targetIndex>=0){
   const target=((360-((targetIndex+.5)*step))%360+360)%360;
   const currentMod=((wheelRotations[key]%360)+360)%360;
-  wheelRotations[key]+=(5+Math.floor(Math.random()*3))*360+(target-currentMod+360)%360;
+  wheelRotations[key]+=(6+Math.floor(Math.random()*3))*360+(target-currentMod+360)%360;
  }
  const labels=items.map((item,i)=>{
   const angle=(i+.5)*step-90,rad=angle*Math.PI/180;
-  const x=50+35*Math.cos(rad),y=50+35*Math.sin(rad);
-  return '<span class="obs-wheel-label" style="left:'+x+'%;top:'+y+'%;transform:translate(-50%,-50%) rotate('+angle+'deg)">'+esc(item)+'</span>';
+  const x=50+34*Math.cos(rad),y=50+34*Math.sin(rad);
+  return '<span class="obs-wheel-label" style="left:'+x+'%;top:'+y+'%">'+esc(item)+'</span>';
  }).join('');
- return '<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel-wrap"><div class="obs-wheel" style="background:'+(items.length?'conic-gradient('+segments+')':'conic-gradient(#182b3f,#243e56,#182b3f)')+';transform:rotate('+wheelRotations[key]+'deg)">'+labels+'<span class="obs-wheel-count">'+items.length+' ENTRIES</span></div><i class="obs-wheel-pointer"></i></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
+ return '<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel-wrap"><div class="obs-wheel" style="background:'+(items.length?'conic-gradient('+segments+')':'conic-gradient(#182b3f,#243e56,#182b3f)')+';transform:rotate('+wheelRotations[key]+'deg)">'+labels+'<span class="obs-wheel-count">'+items.length+'</span></div><i class="obs-wheel-pointer"></i></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
+}
+function showWheelWinner(last){
+ const popup=document.getElementById('wheel-winner-popup');
+ if(!popup)return;
+ const name=last?.name?'@'+last.name:'';
+ const game=last?.game||'';
+ popup.innerHTML='<div class="wheel-winner-card"><div class="wheel-winner-kicker">🏆 THE WINNER IS 🏆</div><strong>'+esc(name||game||'Winner')+'</strong>'+(name&&game?'<div class="wheel-winner-game">🎮 '+esc(game)+'</div>':'')+'<div class="wheel-winner-confetti">🎉  CONGRATULATIONS!  🎉</div></div>';
+ popup.classList.add('show');
 }
 function renderWheel(d){
  const names=d.names||[],games=d.games||[],last=d.lastSpin||null;
@@ -79,12 +88,12 @@ function renderWheel(d){
  const out='<div class="obs-wheel-pair">'+
   wheelMarkup(names,'🎡 NAMES','names',last?.name,shouldSpin&&!!last?.name)+
   wheelMarkup(games,'🎰 GAMES','games',last?.game,shouldSpin&&!!last?.game)+'</div>';
- let winner='';
- if(last&&(last.name||last.game)){
-  winner='<div class="obs-wheel-winner"><small>🎉 WINNER · '+esc(last.kind||'RESULT')+'</small><strong>'+(last.name?'@'+esc(last.name):'')+(last.name&&last.game?' <span>·</span> ':'')+(last.game?esc(last.game):'')+'</strong><span>'+esc(last.at?new Date(last.at).toLocaleString():'')+'</span></div>';
+ root.innerHTML=out+'<div id="wheel-winner-popup" class="wheel-winner-popup"></div>';
+ if(shouldSpin){
+  wheelSeenSpin=spinKey;
+  if(wheelPopupTimer)clearTimeout(wheelPopupTimer);
+  wheelPopupTimer=setTimeout(()=>showWheelWinner(last),4450);
  }
- root.innerHTML=out+winner;
- if(shouldSpin)wheelSeenSpin=spinKey;
 }
 function renderGiveaway(d){
  const entries=d.entries||[],winners=d.winners||[];
