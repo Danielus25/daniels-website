@@ -53,21 +53,38 @@ function renderCozies(d){
  out+=tiles((d.queue||[]).map((x,i)=>tile('QUEUE #'+(i+1)+' · @'+x.viewer,x.game)),'Cozies queue is empty.');
  root.innerHTML=out;
 }
+let wheelSeenSpin='';
+let wheelRotations={names:0,games:0};
+function wheelMarkup(items,label,key,lastValue,shouldSpin){
+ const colors=['#1686c4','#29baff','#477e9d','#ff7628','#d96832','#f7a15d','#237cae','#e58a4b'];
+ const step=items.length?360/items.length:360;
+ const segments=items.map((item,i)=>colors[i%colors.length]+' '+(i*step)+'deg '+((i+1)*step)+'deg').join(',');
+ const targetIndex=items.findIndex(x=>String(x)===String(lastValue));
+ if(shouldSpin&&targetIndex>=0){
+  const target=((360-((targetIndex+.5)*step))%360+360)%360;
+  const currentMod=((wheelRotations[key]%360)+360)%360;
+  wheelRotations[key]+=(5+Math.floor(Math.random()*3))*360+(target-currentMod+360)%360;
+ }
+ const labels=items.map((item,i)=>{
+  const angle=(i+.5)*step-90,rad=angle*Math.PI/180;
+  const x=50+35*Math.cos(rad),y=50+35*Math.sin(rad);
+  return '<span class="obs-wheel-label" style="left:'+x+'%;top:'+y+'%;transform:translate(-50%,-50%) rotate('+angle+'deg)">'+esc(item)+'</span>';
+ }).join('');
+ return '<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel-wrap"><div class="obs-wheel" style="background:'+(items.length?'conic-gradient('+segments+')':'conic-gradient(#182b3f,#243e56,#182b3f)')+';transform:rotate('+wheelRotations[key]+'deg)">'+labels+'<span class="obs-wheel-count">'+items.length+' ENTRIES</span></div><i class="obs-wheel-pointer"></i></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
+}
 function renderWheel(d){
  const names=d.names||[],games=d.games||[],last=d.lastSpin||null;
- const wheel=(items,label)=>'<article class="wheel-card"><h2>'+label+'</h2><div class="obs-wheel" style="background:'+wheelGradient(items)+'"><span>'+items.length+' ENTRIES</span></div><div class="obs-wheel-list">'+(items.length?items.map(x=>'<span>'+esc(x)+'</span>').join(''):'<em>No entries yet</em>')+'</div></article>';
- let out='<div class="obs-wheel-pair">'+wheel(names,'🎡 NAMES')+wheel(games,'🎰 GAMES')+'</div>';
+ const spinKey=last?.at?String(last.at)+'|'+String(last.kind||'')+'|'+String(last.name||'')+'|'+String(last.game||''):'';
+ const shouldSpin=!!spinKey&&spinKey!==wheelSeenSpin;
+ const out='<div class="obs-wheel-pair">'+
+  wheelMarkup(names,'🎡 NAMES','names',last?.name,shouldSpin&&!!last?.name)+
+  wheelMarkup(games,'🎰 GAMES','games',last?.game,shouldSpin&&!!last?.game)+'</div>';
+ let winner='';
  if(last&&(last.name||last.game)){
-  out+='<div class="obs-wheel-winner"><small>🎉 LAST SPIN · '+esc(last.kind||'RESULT')+'</small><strong>'+(last.name?esc(last.name):'')+(last.name&&last.game?' <span>·</span> ':'')+(last.game?esc(last.game):'')+'</strong><span>'+esc(last.at?new Date(last.at).toLocaleString():'')+'</span></div>';
+  winner='<div class="obs-wheel-winner"><small>🎉 WINNER · '+esc(last.kind||'RESULT')+'</small><strong>'+(last.name?'@'+esc(last.name):'')+(last.name&&last.game?' <span>·</span> ':'')+(last.game?esc(last.game):'')+'</strong><span>'+esc(last.at?new Date(last.at).toLocaleString():'')+'</span></div>';
  }
- root.innerHTML=out;
-}
-function wheelGradient(items){
- if(!items.length)return 'conic-gradient(#182b3f,#243e56,#182b3f)';
- const colors=['#1686c4','#29baff','#477e9d','#ff7628','#d96832','#f7a15d','#237cae','#e58a4b'];
- const step=360/items.length,stops=[];
- items.forEach((_,i)=>{stops.push(colors[i%colors.length]+' '+(i*step)+'deg',colors[i%colors.length]+' '+((i+1)*step)+'deg');});
- return 'conic-gradient('+stops.join(',')+')';
+ root.innerHTML=out+winner;
+ if(shouldSpin)wheelSeenSpin=spinKey;
 }
 function renderGiveaway(d){
  const entries=d.entries||[],winners=d.winners||[];
