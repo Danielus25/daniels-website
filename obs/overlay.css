@@ -5,3 +5,30 @@
 
 /* OBS wheel segments and live spin animation */
 .obs-wheel-wrap{position:relative;width:min(100%,300px);aspect-ratio:1;display:grid;place-items:center}.obs-wheel{width:100%;height:100%;transition:transform 4.35s cubic-bezier(.12,.72,.08,1);will-change:transform;overflow:hidden}.obs-wheel-label{position:absolute;z-index:1;width:29%;max-height:2.5em;overflow:hidden;text-align:center;color:#fff;font-size:clamp(.48rem,1.1vw,.72rem);font-weight:950;line-height:1.12;text-shadow:0 2px 4px #000,0 0 5px #000;overflow-wrap:anywhere;pointer-events:none}.obs-wheel-count{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;background:#06101cdd;border-radius:20px;padding:8px 12px;font-size:.7rem;font-weight:1000;letter-spacing:.1em}.obs-wheel-pointer{position:absolute;z-index:4;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:25px solid #fff;filter:drop-shadow(0 3px 5px #000b)}.obs-wheel:after{content:"";position:absolute;z-index:2;left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:linear-gradient(135deg,#29baff,#ff7628);border:3px solid white;box-sizing:content-box}@media(max-width:650px){.obs-wheel-wrap{width:min(100%,230px)}}
+
+/* Clean, readable dual-wheel OBS layout */
+body[data-type="wheel"]{padding:10px}
+body[data-type="wheel"] main{position:relative;max-width:980px;border:1px solid #42617b;border-radius:18px;background:linear-gradient(145deg,#0b1726f5,#07111df5);box-shadow:0 14px 40px #0009}
+body[data-type="wheel"] header{padding:13px 18px}
+body[data-type="wheel"] header b{font-size:1.05rem;letter-spacing:.08em}
+body[data-type="wheel"] section{position:relative;padding:14px}
+.obs-wheel-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.wheel-card{padding:12px;gap:9px;border-radius:14px;background:linear-gradient(150deg,#10243a,#091625)}
+.wheel-card h2{font-size:.9rem;letter-spacing:.1em}
+.obs-wheel-wrap{width:min(100%,270px);aspect-ratio:1;position:relative;display:grid;place-items:center}
+.obs-wheel{width:100%;height:100%;border:6px solid #e7f4ff;border-radius:50%;box-shadow:0 0 0 4px #06101c,0 0 24px #0008;transition:transform 4.35s cubic-bezier(.12,.72,.08,1);will-change:transform;overflow:hidden;position:relative}
+.obs-wheel-label{position:absolute;z-index:1;width:25%;max-height:2.3em;overflow:hidden;text-align:center;color:#fff;font-size:clamp(.48rem,.85vw,.7rem);font-weight:950;line-height:1.08;text-shadow:0 2px 4px #000,0 0 5px #000;overflow-wrap:anywhere;pointer-events:none;transform:translate(-50%,-50%);padding:2px}
+.obs-wheel-count{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:17%;height:17%;white-space:nowrap;background:#071321;border:3px solid #fff;border-radius:50%;font-size:.62rem;font-weight:1000;color:#fff}
+.obs-wheel-pointer{position:absolute;z-index:5;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:27px solid #fff;filter:drop-shadow(0 3px 5px #000b)}
+.obs-wheel:after{display:none}
+.obs-wheel-list{max-height:76px;gap:5px}
+.obs-wheel-list span{font-size:.67rem;padding:4px 7px;border-color:#385a76}
+.wheel-winner-popup{display:none;position:absolute;z-index:20;inset:0;place-items:center;padding:18px;background:#020711d9;backdrop-filter:blur(5px);border-radius:12px}
+.wheel-winner-popup.show{display:grid;animation:wheelPopupIn .35s ease-out}
+.wheel-winner-card{width:min(92%,620px);padding:24px 20px;text-align:center;border:2px solid #ff9a50;border-radius:20px;background:linear-gradient(135deg,#123d5b,#142238 55%,#773b20);box-shadow:0 18px 55px #000b,0 0 30px #ff8b3d55;display:grid;gap:12px}
+.wheel-winner-kicker{font-size:clamp(.8rem,2vw,1.1rem);font-weight:1000;letter-spacing:.15em;color:#ffe0bd}
+.wheel-winner-card>strong{font-size:clamp(1.7rem,5vw,3.2rem);line-height:1.1;color:#fff;text-shadow:0 3px 10px #0008;overflow-wrap:anywhere}
+.wheel-winner-game{font-size:clamp(1.05rem,3vw,1.65rem);font-weight:950;color:#8edcff;overflow-wrap:anywhere}
+.wheel-winner-confetti{font-size:clamp(.8rem,2vw,1.1rem);font-weight:1000;color:#ffbd80;letter-spacing:.08em}
+@keyframes wheelPopupIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@media(max-width:650px){body[data-type="wheel"]{padding:5px}.obs-wheel-pair{grid-template-columns:1fr}.obs-wheel-wrap{width:min(100%,230px)}}
