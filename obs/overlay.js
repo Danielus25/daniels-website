@@ -56,6 +56,7 @@ function renderCozies(d){
 let wheelSeenSpin='';
 let wheelRotations={names:0,games:0};
 let wheelPopupTimer=null;
+let wheelPopupHideTimer=null;
 let wheelPopupVisible=false;
 let wheelPopupData=null;
 let wheelRenderKey='';
@@ -95,7 +96,16 @@ function renderWheel(d){
   wheelPopupData=last;
   wheelSeenSpin=spinKey;
   if(wheelPopupTimer)clearTimeout(wheelPopupTimer);
-  wheelPopupTimer=setTimeout(()=>{wheelPopupVisible=true;showWheelWinner(last);},4450);
+  if(wheelPopupHideTimer)clearTimeout(wheelPopupHideTimer);
+  wheelPopupTimer=setTimeout(()=>{
+   wheelPopupVisible=true;
+   showWheelWinner(last);
+   wheelPopupHideTimer=setTimeout(()=>{
+    wheelPopupVisible=false;
+    const popup=document.getElementById('wheel-winner-popup');
+    if(popup)popup.classList.remove('show');
+   },5000);
+  },4450);
  }
 }
 function renderGiveaway(d){
